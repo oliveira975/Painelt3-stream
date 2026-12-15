@@ -1,76 +1,189 @@
 # Painel T3 · Streamlit
 
-Painel do turno do mezanino (T1, T2 e T3) em Streamlit: produção por hora e por divisão contra a meta,
-o que está disponível para montar, Top 10, sem tela, pick carts, resource batches, consolidação no putwall,
-prioridades e buscas no banco.
+Painel de acompanhamento dos turnos do mezanino (T1, T2 e T3), feito em [Streamlit](https://streamlit.io).
+Mostra a produção por hora e por divisão contra a meta, o que está disponível para montar, o Top 10, os pick carts,
+os resource batches, a consolidação no putwall, as prioridades e buscas no banco do Manhattan.
 
-O app **só lê** o banco do Manhattan (MySQL, sessão `READ ONLY`). Um coletor roda em segundo plano dentro do
-processo do Streamlit: a cada minuto lê o banco e grava num SQLite local (`dados/painel.db`). As páginas leem só
-o que está gravado, então abrir várias abas não pesa no banco.
+![Visão geral](docs/visao-geral.png)
+
+- **Só leitura:** o app nunca escreve no banco do Manhattan (MySQL). Cada conexão abre em `READ ONLY`.
+- **Um coletor só:** um coletor roda em segundo plano, lê o banco a cada minuto e grava tudo num SQLite local.
+  As telas leem apenas esse SQLite, então abrir várias abas ou computadores não pesa no banco.
+- **Não perde o produzido:** uma consulta que volta vazia ou com erro não apaga nem diminui o que já foi gravado.
+- **Tema e telas:** claro e escuro, e funciona no computador, no tablet e no celular.
+
+## Sumário
+
+- [Como rodar](#como-rodar)
+- [Configuração (.env)](#configuração-env)
+- [Telas](#telas)
+- [Usando o painel](#usando-o-painel)
+- [Turnos](#turnos)
+- [Meta](#meta)
+- [Persistência](#persistência)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Segurança](#segurança)
 
 ## Como rodar
 
+Precisa de **Python 3** (testado no 3.13).
+
 ```bat
+git clone https://github.com/oliveira975/Painelt3-stream.git
+cd Painelt3-stream
 pip install -r requirements.txt
-copy .env.example .env      &rem preencha os dados do banco
-rodar.bat                   &rem http://localhost:8501
+copy .env.example .env      &rem e preencha os dados do banco
+rodar.bat                   &rem abre em http://localhost:8501
 ```
 
-Sem acesso ao banco, o modo demo gera dados de exemplo:
+### Modo demo (sem banco)
+
+Para conhecer o painel sem acesso ao banco, o modo demo gera dados de exemplo:
 
 ```bat
-rodar_demo.bat              &rem http://localhost:8502
+rodar_demo.bat              &rem abre em http://localhost:8502
 ```
+
+O modo demo grava em `dados_demo/`, separado dos dados reais.
+
+### Em outro sistema (Linux/macOS)
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+python -m streamlit run app.py --server.port 8501
+# demo:
+PAINEL_DEMO=1 PAINEL_DADOS=dados_demo python -m streamlit run app.py --server.port 8502
+```
+
+Para acessar de outros computadores ou celulares da rede, abra `http://<ip-do-computador>:8501`.
+
+## Configuração (.env)
+
+Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git.
+
+| Variável | Para que serve |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Banco do Manhattan (MySQL). Use um usuário só com `SELECT`. |
+| `DB_SSL_CA`, `DB_SSL_CERT`, `DB_SSL_KEY` | SSL (opcional). Caminho do `.pem`, relativo à pasta do projeto ou absoluto. |
+| `DB_SSL_VERIFY_IDENTITY` | `1` para conferir o nome do servidor no certificado. |
+| `PAINEL_DEMO` | `1` gera dados de exemplo, sem banco. |
+| `PAINEL_ORG` | ORG_ID do Manhattan. |
+| `PAINEL_CACHE_S` | Segundos entre as leituras do coletor (padrão 60). |
+| `PAINEL_SEM_COLETOR` | `1` só mostra o que já está gravado, sem ler o banco. |
+| `PAINEL_DADOS` | Pasta dos dados locais (padrão `dados/`). |
+| `PAINEL_DB_LOCAL` | URL SQLAlchemy do banco local, se quiser trocar o SQLite. |
 
 ## Telas
 
-| Grupo | Telas |
-|---|---|
-| Painel | Visão geral, Notificações |
-| Análise | Ranking Top 10 (cartaz), Análise, Produtividade, Pickers por andar, Prioridades |
-| Ferramentas | Buscar container, Multinível, Endereços, Caixas |
-| Monitoramento | Liberadas E-com, Pick cart, BY ORDER, Persona, B2B Assigned |
-| Putwall | Resource batch, Batchs, Consolidação, WRPICK Ready, Rastreio de tote |
-| Configurar | Meta do turno (por divisão e % por hora) |
+| Grupo | Tela | O que mostra |
+|---|---|---|
+| Painel | Visão geral | Produção do turno por divisão e por hora, meta, disponível × falta para a meta, carrinhos por andar. |
+| | Notificações | Situações que pedem ação agora (tarefas paradas, carrinhos antigos, sem tela…). |
+| Análise | Ranking Top 10 | Cartaz do Top 10 por divisão, pronto para imprimir. |
+| | Análise | Ritmo do turno contra a meta, hora a hora. |
+| | Produtividade | Peças por operador em cada hora, com as cores das faixas de produtividade. |
+| | Pickers por andar | Quem está bipando em cada andar. |
+| | Prioridades | Lista de tarefas colada, conferida no banco a cada 3 min. |
+| Ferramentas | Container, Multinível, Endereços, Caixas | Buscas no banco, carrinhos multinível, ocorrências de endereço com foto, estoque de caixas. |
+| Monitoramento | Liberadas E-com, Pick cart, BY ORDER, Persona, B2B Assigned | Tarefas liberadas e carrinhos montados, com cada slot e seu planned container. |
+| Putwall | Resource batch, Batchs, Consolidação, WRPICK Ready, Rastreio de tote | Batches abertos, totes de cada batch, WRPICK paradas em Ready, onde está cada tote. |
+| Configurar | Meta do turno | Meta por divisão e quanto cada hora cobra da meta. |
 
-Na barra lateral: o turno mostrado (automático pelo relógio, ou T1/T2/T3), o estado do coletor e o botão
-"Ler o banco agora".
+![Pick cart](docs/pick-cart.png)
+
+![Batchs](docs/batchs.png)
+
+## Usando o painel
+
+**Barra lateral**
+- **Turno:** *Automático* segue o relógio. Também dá para escolher T1, T2 ou T3 para ver o último turno deles.
+- **Coletor:** mostra quando o banco foi lido pela última vez, ou o erro da leitura.
+- **Ler o banco agora:** lê o banco na hora, espera terminar e já mostra os números novos.
+  Sem clicar, as telas se atualizam sozinhas a cada 30 s e o coletor lê o banco a cada minuto.
+
+**Tema claro e escuro:** segue o tema do Windows ou do celular. Para trocar, use o menu **⋮** (canto superior
+direito) › **Settings** › **Theme**.
+
+**Celular e tablet:** as colunas se reorganizam conforme a largura da tela, e os cartões ficam 2 por linha no celular.
+As tabelas largas, como a do Pick cart com até 9 slots, rolam para o lado com as colunas Tarefa e Pick cart fixas.
+
+<img src="docs/celular.png" alt="Pick cart no celular" width="260">
+
+**Pick cart:** cada slot do carrinho tem a sua coluna (Slot 01 a 09), com o tote ou cross reference inteiro.
+- `*` marca slot repetido, ausente ou fora do carrinho no banco; o tote vai para o próximo slot livre.
+- `✓` marca tote já coletado.
+- `⚠` marca planned container fora do padrão.
+
+**Exportar:** as tabelas têm o botão *Exportar CSV (Excel)*.
 
 ## Turnos
 
-| Turno | Dados | Troca de tela |
+| Turno | Horas dos dados | Troca de tela |
 |---|---|---|
 | T1 | 06:00 – 14:59:59 | 06:08 |
 | T2 | 15:00 – 21:59:59 | 15:08 |
 | T3 | 22:00 – 05:59:59 | 22:08 |
 
-Os 8 minutos de folga valem só para a troca de tela; os dados de cada turno são exatamente as horas dele.
+Os 8 minutos de folga valem só para a troca de tela. Os dados de cada turno são exatamente as horas dele, então
+a hora 22 é sempre do T3. O Manhattan grava em UTC; o painel mostra no horário local (UTC-3).
+
+## Meta
+
+Em **Configurar › Meta do turno**:
+- **Meta por divisão:** Footwear, Apparel, E-commerce, mais o BY ORDER de controle.
+- **% por hora:** quanto cada hora cobra da meta. A hora deixada em branco divide por igual o que sobra.
+
+Durante o turno, a meta vale para o turno que está rodando. Fora do horário, a tela pergunta se a meta é
+**do turno que está na tela** ou **do próximo**, para deixar a meta pronta antes de o turno começar.
 
 ## Persistência
 
 O que o coletor grava nunca é apagado nem diminuído por uma leitura ruim:
 
-- produção por hora, peças por operador/hora, blocos de 30 min e último bip são **mesclados**: chave nova entra,
-  chave existente fica com o **maior** valor (uma consulta que volta vazia ou menor não zera o produzido);
-- se a consulta de produção falha, o valor anterior é mantido e o erro aparece na barra lateral;
-- o banco local fica sempre em `dados/` (caminho absoluto), então reiniciar o app mostra o que já foi gravado;
-- o histórico das WRPICK (Ready → Held → Ready) e das tarefas novas em batch fica em `dados/ciclos.json`.
+- **Mescla dos contadores:** produção por hora, peças por operador e por hora, blocos de 30 min e último bip são
+  mesclados. Chave nova entra, e chave que já existe fica com o **maior** valor. Uma consulta que volta vazia ou
+  menor não zera o produzido.
+- **Consulta com erro:** se a consulta de produção falha, o valor anterior fica e o erro aparece na barra lateral.
+- **Leituras em sequência:** uma leitura do banco espera a outra terminar, então a automática e a do botão nunca
+  gravam ao mesmo tempo.
+- **Reinício:** o banco local fica sempre em `dados/` (caminho absoluto), então reiniciar o app mostra o que já
+  foi gravado.
+- **Histórico das WRPICK:** os ciclos Ready → Held → Ready e as tarefas novas em batch ficam em `dados/ciclos.json`.
 
-## Estrutura
+## Estrutura do projeto
 
 ```
-app.py                 navegação e inicialização (coletor e histórico, uma vez por processo)
-paginas/               uma página por tela (comum.py: barra lateral, cache e tabelas)
-painel/config.py       .env e parâmetros
-painel/db.py           conexões (MySQL só leitura e SQLite local)
-painel/manhattan/      consultas ao Manhattan
-painel/servicos/       coletor (grava o SQLite) e ciclos (histórico das WRPICK)
-painel/calculos.py     contas das telas (meta ajustada, disponível, sem tela, carrinhos…)
-painel/servico.py      leitura e gravação das telas no SQLite local
-static/cartaz.html     cartaz do Ranking Top 10
+app.py                  navegação e inicialização (coletor e histórico, uma vez por processo)
+paginas/                uma página por tela
+  comum.py              barra lateral, cache, tabelas e CSV
+painel/
+  config.py             .env e parâmetros
+  db.py                 conexões (MySQL só leitura e SQLite local)
+  models_manhattan.py   tabelas do Manhattan (só leitura)
+  models_local.py       tabelas do SQLite local
+  manhattan/            consultas ao Manhattan
+  servicos/coletor.py   lê o banco e grava o SQLite (mescla, máximo, trava)
+  servicos/ciclos.py    histórico das WRPICK e das tarefas em batch
+  servicos/estado.py    monta o estado do turno a partir do SQLite
+  calculos.py           contas das telas (meta ajustada, disponível, sem tela, carrinhos…)
+  servico.py            leitura e gravação das telas
+  turno.py              janelas dos turnos
+  demo/                 gerador dos dados de exemplo
+static/
+  cartaz.html           cartaz do Ranking Top 10
+  responsivo.css        ajustes para tablet e celular
+.streamlit/config.toml  tema claro e escuro
 ```
 
 ## Segurança
 
-- O `.env` (senha do banco), certificados (`*.pem`, `certs/`) e a pasta `dados/` estão no `.gitignore`.
-- Use um usuário do MySQL só com `SELECT`; o app ainda abre cada conexão em `SET SESSION TRANSACTION READ ONLY`.
+- **Fora do git:** o `.env` (senha do banco), os certificados (`*.pem`, `*.key`, `certs/`) e as pastas `dados/` e
+  `dados_demo/` estão no `.gitignore`. O `.env.example` tem só exemplos.
+- **Usuário do banco:** use um usuário do MySQL só com `SELECT`. O app ainda abre cada conexão em
+  `SET SESSION TRANSACTION READ ONLY`.
+- **Rede:** o painel não tem login. Deixe-o acessível só na rede interna.
+
+## Créditos
+
+O cartaz do Ranking usa as fontes Kalam, Nunito, Oswald e Permanent Marker (Google Fonts, licença SIL OFL).
