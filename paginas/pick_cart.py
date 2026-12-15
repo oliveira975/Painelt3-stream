@@ -13,6 +13,7 @@ from . import comum
 STATUS = ['Ready For Assignment', 'In Progress']
 CURTO = {'Ready For Assignment': 'Ready', 'In Progress': 'In Progress'}
 SLOTS_CARRINHO = 6
+MAX_COLUNAS = 9   # colunas de slot na tabela (o carrinho usa 6; até 9 com slot extra)
 
 
 def tipo_de(t):
@@ -23,7 +24,7 @@ def tipo_de(t):
 
 
 def ordem_slots(totes):
-    """Slots em dois dígitos (01…06); repetido, sem slot ou fora de 1–60 entra depois do último."""
+    """Slots em dois dígitos (01…06); repetido, sem slot ou fora de 1–60 entra depois do último (ou a partir do 01, se o carrinho não tem slot nenhum)."""
     usados, certos, extras = set(), [], []
     for c in totes:
         s = str(c.get('slot') or '').strip()
@@ -34,7 +35,8 @@ def ordem_slots(totes):
         else:
             extras.append(c)
     certos.sort(key=lambda x: x[0])
-    prox = max([SLOTS_CARRINHO] + [n for n, _ in certos]) + 1
+    # nenhum slot no banco: numera 01, 02… na ordem; senão os sem slot vão depois do último
+    prox = 1 if not certos else max([SLOTS_CARRINHO] + [n for n, _ in certos]) + 1
     out = [(f'{n:02d}', c, '') for n, c in certos]
     for c in extras:
         out.append((f'{prox:02d}', c, str(c.get('slot') or '').strip() or 'sem slot'))
@@ -111,21 +113,25 @@ def tela(modo='', chave=''):
         slots = ordem_slots(t.get('totes') or [])
         tt = C.tempo_desde((t.get('tempo') or {}).get('desde'))
         aviso = C.aviso_byorder(t) if com_aviso else None
-        partes = []
+        # um slot por coluna (01…09), com o planned container inteiro; slot 10 em diante vai para "Outros"
+        cel, outros = {}, []
         for s, c, manh in slots:
-            e = fora_do_padrao(c)
-            txt = f'{s}{"*" if manh else ""} {"⚠" if e else ""}{c.get("tote")}' + (' ✓' if c.get('coletado') else '')
+            txt = f'{"⚠ " if fora_do_padrao(c) else ""}{c.get("tote")}{"*" if manh else ""}' + (' ✓' if c.get('coletado') else '')
             if com_coleta and not c.get('coletado'):
-                txt += f' [{" · ".join(c.get("andares") or []) or "—"}]'
-            partes.append(txt)
+                txt += f' · {"/".join(c.get("andares") or []) or "—"}'
+            if int(s) <= MAX_COLUNAS:
+                cel[s] = txt
+            else:
+                outros.append(f'{s} {txt}')
         if any(fora_do_padrao(c) for _, c, _ in slots):
             estranhos.append(t.get('carrinho') or t.get('tarefa'))
         linhas.append({'Andar': (t.get('andar') or '—') + (f' ⚠ começar no {aviso["comeca"]}' if aviso else ''),
-                       'Tarefa': t.get('tarefa'), 'Transação': ' · '.join(x for x in (t.get('transacao'), t.get('origem')) if x),
-                       'Status': CURTO.get(t.get('status'), t.get('status')), 'Current user': t.get('usuario') or '—', 'Montou': t.get('montou') or '—',
-                       'Pick cart': t.get('carrinho') or '—', 'Andares': ', '.join(t.get('andares') or []),
-                       'Slot · planned container' + (' · coleta' if com_coleta else ''): '  |  '.join(partes),
-                       'Tempo': f'{tt["cor"]} {tt["texto"]}' if tt else '—', 'Totes': len(slots)})
+                       'Tarefa': t.get('tarefa'), 'Status': CURTO.get(t.get('status'), t.get('status')),
+                       'Current user': t.get('usuario') or '—', 'Pick cart': t.get('carrinho') or '—',
+                       'Tempo': f'{tt["cor"]} {tt["texto"]}' if tt else '—', 'Totes': len(slots),
+                       **{f'Slot {k}': v for k, v in cel.items()}, 'Outros': '  |  '.join(outros),
+                       'Andares': ', '.join(t.get('andares') or []), 'Montou': t.get('montou') or '—',
+                       'Transação': ' · '.join(x for x in (t.get('transacao'), t.get('origem')) if x)})
     df = pd.DataFrame(linhas)
     st.markdown(f'**{len(tarefas)} tarefa(s) · {C.fmt(df["Totes"].sum() if len(df) else 0)} totes** · '
                 f'{andar if andar != "Todos" else "todos os andares"} · {status if status != "Todos" else "todos os status"}')
@@ -135,9 +141,23 @@ def tela(modo='', chave=''):
     if df.empty:
         st.caption('Nenhuma tarefa com esse filtro.')
         return
-    comum.tabela(df, column_config={'Slot · planned container' + (' · coleta' if com_coleta else ''): st.column_config.TextColumn(width='large')})
+    # sempre as colunas 01…06 (o carrinho tem 6 slots); 07…09 só quando algum carrinho usa
+    slots_cols = [f'Slot {n:02d}' for n in range(1, MAX_COLUNAS + 1) if n <= SLOTS_CARRINHO or f'Slot {n:02d}' in df.columns]
+    for c in slots_cols:
+        if c not in df.columns:
+            df[c] = ''
+    df[slots_cols] = df[slots_cols].fillna('')
+    if not df['Outros'].any():
+        df = df.drop(columns=['Outros'])
+    ordem = ['Andar', 'Tarefa', 'Status', 'Current user', 'Pick cart', 'Tempo', 'Totes'] + slots_cols
+    df = df[ordem + [c for c in df.columns if c not in ordem]]
+    largura = 200 if com_coleta else 145   # px: cabe o código inteiro (14 dígitos + ⚠ ✓ *)
+    comum.tabela(df, column_config={**{c: st.column_config.TextColumn(c, width=largura) for c in slots_cols},
+                                    'Tarefa': st.column_config.TextColumn(pinned=True),
+                                    'Pick cart': st.column_config.TextColumn(pinned=True),
+                                    'Totes': st.column_config.NumberColumn(width='small')})
     comum.baixar_csv(df, 'pick_cart' + ('_' + modo if modo else ''))
-    st.caption('Slot com * = slot repetido ou fora do carrinho no banco. ✓ = já coletado. Tempo: PICK desde a última atualização da tarefa; '
+    st.caption('Uma coluna por slot. * = slot repetido ou fora do carrinho no banco (foi para o próximo slot livre). ✓ = já coletado.' + (' Depois do tote: os andares que ainda faltam coletar.' if com_coleta else '') + ' Tempo: PICK desde a última atualização da tarefa; '
                'as outras desde a criação da oLPN mais velha (🟢 até 5h, 🟡 até 8h, 🔴 mais).')
 
 
