@@ -1,0 +1,174 @@
+# -*- coding: utf-8 -*-
+"""Consolidação por resource batch: tarefas, pick carts e totes de cada batch, onde cada tote está
+(picking -> FLW) e se o batch já foi para a consolidação (tarefa PACK*).
+
+Situação do batch:
+  picking      ainda tem tarefa do batch em aberto (Ready / Assigned / In Progress / Held)
+  a_caminho    picking acabou, mas falta tote chegar ao FLW
+  pronta       todas as tarefas concluídas e todos os totes no FLW: pronta para consolidação
+  consolidacao apareceu tarefa PACK* com algum tote do batch (ou na posição do FLW dele)
+"""
+from collections import Counter, defaultdict
+from datetime import timedelta
+
+from sqlalchemy import or_, select
+
+from .. import config
+from ..models_manhattan import Task, TaskDetail
+from . import consultas as m
+from .cache import guardado
+from .consultas import STATUS_EM_ABERTO, _listar, _lotes, _utc, agora_local, f, floor_of, hora_local, iso, ler_iso, rnd, s, sv, usuario
+from .carrinhos import _criacao_batches, _registros_dos_totes, eh_flw, eh_obpw, eh_servico
+
+JANELA_H = 24  # batches com linhas criadas nas últimas 24 h
+ABERTOS = {c for c, _ in STATUS_EM_ABERTO} | {'2000'}  # Held também ainda não terminou
+STATUS_NOME = {**dict(STATUS_EM_ABERTO), '2000': 'Held'}
+ORDEM = {'consolidacao': 0, 'pronta': 1, 'a_caminho': 2, 'picking': 3}
+
+
+def _eh_tote(c):
+    return bool(c) and c.strip().upper().startswith('T')
+
+
+# Resource batches que não são de consolidação: EXMONO (mono não tem batch) e EXMULT são fixos de exceção,
+# aparecem e nunca saem da tela.
+BATCH_FORA = ('EXMONO', 'EXMULT')
+
+
+def batch_fora(b):
+    return str(b or '').strip().upper().startswith(BATCH_FORA)
+
+
+def _linhas_dos_batches(desde):
+    """Linhas (task detail) com resource batch criadas desde `desde` (horário local), sem os batches de exceção."""
+    return [d for d in _listar(select(TaskDetail).where(
+        TaskDetail.OrgId == config.ORG, TaskDetail.ResourceBatchId.is_not(None), TaskDetail.ResourceBatchId != '',
+        TaskDetail.CreatedTimestamp >= _utc(desde))) if not batch_fora(sv(d, 'ResourceBatchId'))]
+
+
+def _tarefas(ids):
+    out = {}
+    for lote in _lotes(ids):
+        for t in _listar(select(Task).where(Task.OrgId == config.ORG, Task.TaskId.in_(lote))):
+            out[sv(t, 'TaskId')] = t
+    return out
+
+
+def _packs(totes, locais, desde):
+    """Linhas PACK* com esses totes (origem ou planejado) ou com origem numa dessas posições do FLW."""
+    out = []
+    for lote in _lotes(totes):
+        out += _listar(select(TaskDetail).where(
+            TaskDetail.OrgId == config.ORG, TaskDetail.TaskId.like('PACK%'), TaskDetail.CreatedTimestamp >= _utc(desde),
+            or_(TaskDetail.SourceContainerId.in_(lote), TaskDetail.PlannedContainerId.in_(lote))))
+    for lote in _lotes(locais):
+        out += _listar(select(TaskDetail).where(
+            TaskDetail.OrgId == config.ORG, TaskDetail.TaskId.like('PACK%'), TaskDetail.CreatedTimestamp >= _utc(desde),
+            TaskDetail.SourceLocationId.in_(lote)))
+    return out
+
+
+def _calcular():
+    agora = agora_local()
+    desde = agora - timedelta(hours=JANELA_H)
+    linhas = _linhas_dos_batches(desde)
+    tarefas = _tarefas({sv(d, 'TaskId') for d in linhas})
+    por_batch = defaultdict(list)
+    for d in linhas:
+        por_batch[sv(d, 'ResourceBatchId')].append(d)
+
+    totes = sorted({sv(d, 'PlannedContainerId').upper() for d in linhas if _eh_tote(sv(d, 'PlannedContainerId'))})
+    regs, obpw = _registros_dos_totes(totes, desde - timedelta(hours=6), agora) if totes else ({}, {})
+
+    # Onde cada tote está: último pick dele e a chegada ao FLW depois disso
+    onde = {}
+    for t in totes:
+        rs = regs.get(t, [])
+        picks = [h for h, r in rs if not eh_servico(r) and sv(r, 'TransactionTypeId') in ('Pick', 'MakePickCart')]
+        ult = picks[-1] if picks else None
+        flw = None
+        for h, r in rs:
+            if (ult is None or h >= ult) and (eh_servico(r) or eh_obpw(r)):
+                flw = (h, sv(r, 'TargetLocationId'), sv(r, 'TaskId'))
+                break
+        if not flw:
+            for h, d in obpw.get(t, []):
+                if (ult is None or h >= ult) and eh_flw(d):
+                    flw = (h, sv(d, 'TargetLocationId'), sv(d, 'TaskId'))
+                    break
+        onde[t] = {'picks': len(picks), 'ultimo_pick': iso(ult) if ult else None,
+                   'flw_em': iso(flw[0]) if flw else None, 'flw_local': flw[1] if flw else None, 'obpw': flw[2] if flw else None}
+
+    locais = sorted({o['flw_local'] for o in onde.values() if o['flw_local']})
+    pack_tote = defaultdict(list)
+    for d in _packs(totes, locais, desde):
+        alvo = {sv(d, 'SourceContainerId').upper(), sv(d, 'PlannedContainerId').upper()}
+        em = iso(hora_local(s(d, 'CreatedTimestamp')))
+        for t in totes:
+            o = onde[t]
+            # pela posição do FLW só depois que o tote chegou nela (a posição é reaproveitada por outros batches)
+            na_posicao = o['flw_local'] and o['flw_local'] == sv(d, 'SourceLocationId') and em and o['flw_em'] and em >= o['flw_em']
+            if t in alvo or na_posicao:
+                pack_tote[t].append({'tarefa': sv(d, 'TaskId'), 'status': sv(d, 'Status'), 'em': em})
+
+    saida = []
+    criacao = _criacao_batches(sorted(por_batch))
+    for b, ls in por_batch.items():
+        ids = sorted({sv(d, 'TaskId') for d in ls})
+        tks = [tarefas.get(i) for i in ids if tarefas.get(i)]
+        abertas = [t for t in tks if sv(t, 'Status') in ABERTOS]
+        lista_tarefas = [{'tarefa': sv(t, 'TaskId'), 'status': STATUS_NOME.get(sv(t, 'Status'), f"Fechada ({sv(t, 'Status')})"),
+                          'aberta': sv(t, 'Status') in ABERTOS, 'carrinho': s(t, 'PickCartNumber'),
+                          'usuario': usuario(t, 'CurrentUserId'), 'andar': floor_of(s(t, 'SourceLocationId'))} for t in tks]
+        tote_tarefa = {}
+        for d in ls:
+            c = sv(d, 'PlannedContainerId').upper()
+            if _eh_tote(c):
+                tote_tarefa.setdefault(c, set()).add(sv(d, 'TaskId'))
+        lista_totes = []
+        for t, tids in sorted(tote_tarefa.items()):
+            aberto = any(sv(tarefas.get(i), 'Status') in ABERTOS for i in tids if tarefas.get(i))
+            o = onde.get(t, {})
+            packs = pack_tote.get(t, [])
+            estado = 'consolidacao' if packs else ('picking' if aberto else ('flw' if o.get('flw_em') else 'a_caminho'))
+            cars = sorted({s(tarefas[i], 'PickCartNumber') for i in tids if i in tarefas and s(tarefas[i], 'PickCartNumber')})
+            lista_totes.append({'tote': t, 'tarefas': sorted(tids), 'carrinhos': cars, 'estado': estado, **o,
+                                'pack': packs[0]['tarefa'] if packs else None, 'pack_em': min(p['em'] for p in packs) if packs else None})
+        n = len(lista_totes)
+        no_flw = sum(1 for x in lista_totes if x['estado'] in ('flw', 'consolidacao'))
+        if any(x['estado'] == 'consolidacao' for x in lista_totes):
+            sit = 'consolidacao'
+        elif abertas:
+            sit = 'picking'
+        elif n and no_flw == n:
+            sit = 'pronta'
+        else:
+            sit = 'a_caminho'
+        criado = min((s(d, 'CreatedTimestamp') for d in ls if s(d, 'CreatedTimestamp')), default=None)
+        # Mesmo horário da tela Batches: criação do wr_batch (UTC); sem ele, a linha mais antiga do batch
+        desde = criacao.get(b) or criado
+        pronta_em = max((x['flw_em'] for x in lista_totes if x['flw_em']), default=None) if sit in ('pronta', 'consolidacao') else None
+        saida.append({
+            'batch': b, 'situacao': sit, 'criado_em': iso(hora_local(criado)) if criado else None, 'pronta_em': pronta_em,
+            'batch_desde': ler_iso(desde).strftime('%Y-%m-%dT%H:%M:%S+00:00') if ler_iso(desde) else None,
+            'consolidacao_em': min((x['pack_em'] for x in lista_totes if x['pack_em']), default=None),
+            'tarefas': len(tks), 'tarefas_abertas': len(abertas), 'totes': n, 'no_flw': no_flw,
+            'em_separacao': sum(1 for x in lista_totes if x['estado'] == 'picking'),
+            'a_caminho': sum(1 for x in lista_totes if x['estado'] == 'a_caminho'),
+            'carrinhos': sorted({x['carrinho'] for x in lista_tarefas if x['carrinho']}),
+            'andares': sorted({x['andar'] for x in lista_tarefas if x['andar']}),
+            # Um batch pode ter totes em mais de um FLW: cada posição com quantos totes estão nela
+            'flws': [{'local': loc, 'totes': q} for loc, q in sorted(Counter(x['flw_local'] for x in lista_totes if x['flw_local']).items())],
+            'pecas': rnd(sum(f(d, 'Quantity') for d in ls)),
+            'lista_tarefas': lista_tarefas, 'lista_totes': lista_totes,
+        })
+    # Ordem da tela: primeiro as prontas para consolidação, depois as em consolidação, depois o resto;
+    # em cada grupo, o batch mais antigo em cima
+    topo = {'pronta': 0, 'consolidacao': 1}
+    saida.sort(key=lambda x: (topo.get(x['situacao'], 2), x['batch_desde'] or '9', x['batch']))
+    conta = {k: sum(1 for x in saida if x['situacao'] == k) for k in ORDEM}
+    return {'batches': saida, 'contagem': conta, 'janela_h': JANELA_H, 'atualizado_em': iso(agora)}
+
+
+def consolidacao():
+    return guardado('consolidacao', _calcular)

@@ -1,0 +1,36 @@
+# segredos: NUNCA subir
+.env
+.env.*
+!.env.example
+certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+.streamlit/secrets.toml
+
+# dados locais (SQLite, fotos, histórico)
+dados/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# executáveis (o .exe do painel Go leva o .env embutido)
+*.exe
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# editores / sistema
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+dados_demo/
