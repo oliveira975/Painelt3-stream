@@ -5,6 +5,21 @@ runOnSave = false
 [browser]
 gatherUsageStats = false
 
-[theme]
-base = "light"
+# Claro e escuro: segue o Windows/navegador; troca no menu ⋮ > Settings > Theme.
+[theme.light]
 primaryColor = "#2a78d6"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f5f8"
+textColor = "#1d2433"
+
+[theme.light.sidebar]
+backgroundColor = "#f3f5f8"
+
+[theme.dark]
+primaryColor = "#5b9cf0"
+backgroundColor = "#0f1419"
+secondaryBackgroundColor = "#1a2029"
+textColor = "#e6e9ef"
+
+[theme.dark.sidebar]
+backgroundColor = "#151b23"

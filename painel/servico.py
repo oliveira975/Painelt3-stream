@@ -3,7 +3,6 @@
 pelo Streamlit. Tudo do Manhattan é só leitura; o que se grava fica no banco local (SQLite)."""
 import base64
 import re
-import threading
 from datetime import datetime
 
 from sqlalchemy import delete, select
@@ -61,9 +60,11 @@ def painel(chave):
 
 
 def ler_banco_agora():
-    """Lê o banco de novo agora, sem esperar o próximo ciclo do coletor."""
+    """Lê o banco agora, sem esperar o próximo ciclo do coletor, e só volta quando a leitura terminou
+    (se a leitura automática estiver no meio, espera ela e lê de novo). Devolve os erros da leitura."""
     esquecer()
-    threading.Thread(target=coletor.ciclo, daemon=True).start()
+    coletor.ciclo()
+    return dict(coletor.estado.get('erros') or {})
 
 
 def status_coletor():

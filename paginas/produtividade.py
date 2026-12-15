@@ -20,12 +20,23 @@ FAIXAS = {
 }
 
 
-def cor(div, v):
+# no tema escuro, as mesmas faixas em tons fechados (o pastel com letra clara não dá pra ler)
+ESCURO = {'#f8d7da': '#5c2328', '#fff3cd': '#5a4a14', '#d1e7dd': '#1f4d36', '#a3cfbb': '#17663f'}
+
+
+def tema_escuro():
+    try:
+        return st.context.theme.type == 'dark'
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def cor(div, v, escuro=False):
     if not isinstance(v, (int, float)) or v <= 0:
         return ''
     for mn, mx, c, _ in FAIXAS[div]:
         if v >= mn and (mx is None or v <= mx):
-            return f'background-color: {c}'
+            return f'background-color: {ESCURO[c]}; color: #f1f3f6' if escuro else f'background-color: {c}; color: #1d2433'
     return ''
 
 
@@ -62,6 +73,7 @@ def tabela_div(div, linhas_mh, horas, so_top=0):
         return None
     df = pd.DataFrame([{'Operador': o, **{h + 'h': v.get(h) for h in horas}} for o, v in ops.items()])
     cols = [h + 'h' for h in horas]
+    df[cols] = df[cols].astype(float)
     df['Total'] = df[cols].fillna(0).sum(axis=1).astype(int)
     trabalhadas = (df[cols].fillna(0) > 0).sum(axis=1)
     df['Média/h'] = (df['Total'] / trabalhadas.where(trabalhadas > 0)).round(0)
@@ -107,8 +119,14 @@ def pagina():
             b.metric('Peças (soma dos operadores)', C.fmt(sum(r['pecas'] for r in mh if r['divisao'] == div)))
             c.metric('Peças da divisão (hora a hora)', C.fmt(tot_div) if tot_div else '—')
             cols = [x for x in df.columns if x.endswith('h') and x[:-1].isdigit()]
-            sty = df.style.map(lambda v: cor(div, v), subset=cols).format('{:.0f}', subset=cols + ['Média/h'], na_rep='')
-            st.dataframe(sty, width='stretch', hide_index=True, height=min(36 * (len(df) + 1) + 4, 720))
+            escuro = tema_escuro()
+            # hora sem peça fica em branco (o st.dataframe mostra "None" em célula nula)
+            tela = df.astype({c: object for c in cols + ['Média/h']})
+            tela[cols + ['Média/h']] = tela[cols + ['Média/h']].where(tela[cols + ['Média/h']].notna(), '')
+            num = lambda v: f'{v:.0f}' if isinstance(v, (int, float)) else ''  # noqa: E731
+            sty = tela.style.map(lambda v: cor(div, v, escuro), subset=cols).format(num, subset=cols + ['Média/h'])
+            st.dataframe(sty, width='stretch', hide_index=True, height=min(36 * (len(df) + 1) + 4, 720),
+                         column_config={c: st.column_config.TextColumn(alignment='right') for c in cols + ['Média/h']})
             comum.baixar_csv(df, f'produtividade_{div.replace("/", "-")}_{data}.csv')
 
     with st.expander('Colar a tabela do Power BI (acerta o Top 10 hora a hora)'):

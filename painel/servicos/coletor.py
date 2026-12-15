@@ -255,7 +255,9 @@ def _sync_turno(esc, v, turno, horas_turno):
                     for h in horas_turno[:idx + 1]:
                         r = gravadas.get((d, u, h))
                         if r is None:
-                            s.add(Top10Hora(escala=esc, data_turno=turno, divisao=d, operador=u, hora=h, pecas=por_hora.get(h, 0)))
+                            r = Top10Hora(escala=esc, data_turno=turno, divisao=d, operador=u, hora=h, pecas=por_hora.get(h, 0))
+                            s.add(r)
+                            gravadas[(d, u, h)] = r   # operador repetido na lista não entra duas vezes
                         elif h == hora_agora and por_hora.get(h, 0) > (r.pecas or 0):
                             r.pecas = por_hora.get(h, 0)
         # Pessoas por hora: o maior dos dois blocos de 30 min
@@ -272,7 +274,17 @@ def _sync_turno(esc, v, turno, horas_turno):
 
 # ------------------------------------------------------------------ ciclo
 
+_trava_ciclo = threading.Lock()
+
+
 def ciclo():
+    """Uma leitura completa do banco. A trava faz uma leitura esperar a outra (a automática e a do botão
+    nunca gravam ao mesmo tempo)."""
+    with _trava_ciclo:
+        _ciclo()
+
+
+def _ciclo():
     global _ultimo_extras
     t0 = time.time()
     estado['feito'] = []

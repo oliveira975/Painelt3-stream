@@ -93,13 +93,21 @@ def barra_lateral():
             st.warning('Modo DEMO: dados de exemplo, sem o banco.')
         ok, texto, _ = coletor_info()
         (st.success if ok else st.error)(f'Coletor: {texto}', icon='🔄' if ok else '⚠️')
-        if st.button('Ler o banco agora', width='stretch', help='Faz o coletor ler o Manhattan agora, sem esperar o próximo minuto.'):
-            servico.ler_banco_agora()
+        if st.button('Ler o banco agora', width='stretch',
+                     help='Lê o Manhattan agora, sem esperar o próximo minuto, e já mostra os números novos. '
+                          'A tela também se atualiza sozinha a cada 30 s.'):
+            with st.spinner('Lendo o banco…'):
+                erros = servico.ler_banco_agora()
             limpar_cache()
-            st.toast('Lendo o banco… os números aparecem em alguns segundos.')
-        if st.button('Atualizar a tela', width='stretch'):
-            limpar_cache()
+            st.session_state['_lido_agora'] = erros
             st.rerun()
+        st.caption('Tema claro/escuro: menu ⋮ (canto superior direito) › Settings › Theme.')
+        if '_lido_agora' in st.session_state:
+            erros = st.session_state.pop('_lido_agora')
+            if erros:
+                st.toast('Leitura com erro: ' + '; '.join(f'{k}: {v}' for k, v in erros.items())[:300], icon='⚠️')
+            else:
+                st.toast('Banco lido agora.', icon='✅')
 
 
 def aviso_coletor():
