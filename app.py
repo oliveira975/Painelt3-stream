@@ -86,5 +86,6 @@ paginas = st.navigation({
     ],
 })
 
+st.html(f'<style>{comum.css_responsivo()}</style>')  # tablet e celular
 comum.barra_lateral()
 paginas.run()

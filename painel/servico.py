@@ -73,7 +73,7 @@ def status_coletor():
 
 # ------------------------------------------------------------------ meta
 
-def salvar_meta(esc, meta):
+def salvar_meta(esc, meta, data_turno=None):
     esc = nome_escala(esc)
     valores = {}
     for d in DIVS + ['BYORDER']:
@@ -89,7 +89,7 @@ def salvar_meta(esc, meta):
         valores[d] = n
     if not valores:
         raise ErroEntrada('nenhuma meta')
-    t = turno_da_meta(esc)
+    t = data_turno if eh_data(data_turno) else turno_da_meta(esc)
     with sessao_local() as s:
         for d, n in valores.items():
             m = s.scalars(select(Meta).filter_by(escala=esc, data_turno=t, divisao=d)).first()
@@ -100,9 +100,9 @@ def salvar_meta(esc, meta):
     return t
 
 
-def metas_do_turno(esc):
+def metas_do_turno(esc, data_turno=None):
     esc = nome_escala(esc)
-    t = turno_da_meta(esc)
+    t = data_turno if eh_data(data_turno) else turno_da_meta(esc)
     with sessao_local() as s:
         return t, {m.divisao: m.meta for m in s.scalars(select(Meta).filter_by(escala=esc, data_turno=t))}
 

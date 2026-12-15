@@ -31,6 +31,12 @@ def _foto(chave):
     return servico.painel(chave)
 
 
+@st.cache_resource
+def css_responsivo():
+    from pathlib import Path
+    return (Path(__file__).resolve().parent.parent / 'static' / 'responsivo.css').read_text(encoding='utf-8')
+
+
 def estado(data_turno=None):
     return _turno(escala(), data_turno)
 

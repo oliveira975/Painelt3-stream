@@ -4,7 +4,7 @@ import streamlit as st
 
 from painel import calculos as C
 from painel import servico
-from painel.turno import ESCALAS
+from painel.turno import ESCALAS, turno_da_meta
 
 from . import comum
 
@@ -13,9 +13,17 @@ def pagina():
     esc = comum.escala()
     horas = ESCALAS[esc]['horas']
     st.title('Meta do turno')
-    turno, metas = servico.metas_do_turno(esc)
-    st.caption(f'Turno {turno[8:10]}/{turno[5:7]} · {esc} ({horas[0]}h–{ESCALAS[esc]["fim"]:02d}h)')
-    with st.form('meta'):
+    dm = lambda t: f'{t[8:10]}/{t[5:7]}'  # noqa: E731
+    na_tela = comum.estado()['turno']      # o turno que o painel está mostrando
+    proximo = turno_da_meta(esc)           # fora do horário, é o próximo turno
+    alvo = na_tela
+    if proximo != na_tela:
+        rot = {na_tela: f'{esc} de {dm(na_tela)} (o que está na tela)',
+               proximo: f'{esc} de {dm(proximo)} (próximo, começa às {horas[0]}h)'}
+        alvo = st.radio('Meta para qual turno?', [na_tela, proximo], format_func=rot.get, horizontal=True, key='meta_alvo')
+    turno, metas = servico.metas_do_turno(esc, alvo)
+    st.caption(f'Turno {dm(turno)} · {esc} ({horas[0]}h–{ESCALAS[esc]["fim"]:02d}h)')
+    with st.form(f'meta_{turno}'):
         cols = st.columns(len(C.DIVS) + 1)
         valores = {}
         for col, d in zip(cols, C.DIVS + ['BYORDER']):
@@ -23,9 +31,9 @@ def pagina():
             valores[d] = col.number_input(rot, min_value=0, max_value=1_000_000, step=100, value=metas.get(d), placeholder='—')
         if st.form_submit_button('Salvar meta', type='primary'):
             try:
-                servico.salvar_meta(esc, {k: v for k, v in valores.items() if v is not None})
+                servico.salvar_meta(esc, {k: v for k, v in valores.items() if v is not None}, turno)
                 comum.limpar_cache()
-                st.success('✔ Meta salva')
+                st.success(f'✔ Meta salva para o {esc} de {dm(turno)}')
             except servico.ErroEntrada as e:
                 st.error(str(e))
 

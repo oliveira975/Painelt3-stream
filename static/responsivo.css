@@ -1,0 +1,46 @@
+/* Painel T3 - ajustes para tablet e celular (o Streamlit empilha as colunas abaixo de 640 px) */
+
+/* Colunas quebram linha quando não cabem, em vez de espremer o conteúdo */
+[data-testid="stHorizontalBlock"] {
+  flex-wrap: wrap;
+  row-gap: 1rem;
+}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+  min-width: min(260px, 100%);
+}
+/* Linha de cartões (métricas, ex.: tarefas por andar): cabe mais de um por linha */
+[data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] {
+  min-width: min(150px, 100%);
+}
+/* Filtros: os botões do segmented control quebram juntos, sem cortar o rótulo */
+[data-testid="stButtonGroup"] {
+  flex-wrap: wrap;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
+
+/* Celular */
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] {
+    padding: 3.5rem 0.75rem 2rem;
+  }
+  /* abaixo de 640 px o Streamlit força cada coluna a 100%; os cartões de métrica voltam a ficar 2 por linha */
+  [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] {
+    flex: 1 1 calc(50% - 0.5rem) !important;
+    width: calc(50% - 0.5rem) !important;
+    min-width: 0;
+  }
+  h1 { font-size: 1.9rem !important; }
+  h2 { font-size: 1.4rem !important; }
+  h3 { font-size: 1.15rem !important; }
+  [data-testid="stMetricValue"] { font-size: 1.5rem; }
+  [data-testid="stMetricLabel"] p { font-size: 0.8rem; }
+  [data-testid="stVerticalBlockBorderWrapper"] > div { padding: 0.6rem; }
+  [data-testid="stButtonGroup"] button { padding-left: 0.6rem; padding-right: 0.6rem; }
+}
