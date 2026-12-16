@@ -89,6 +89,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | Monitoramento | Liberadas E-com, Pick cart, BY ORDER, Persona, B2B Assigned | Tarefas liberadas e carrinhos montados, com cada slot e seu planned container. |
 | Putwall | Resource batch, Batchs, Consolidação, WRPICK Ready, Rastreio de tote | Batches abertos, totes de cada batch, WRPICK paradas em Ready, onde está cada tote. |
 | Configurar | Meta do turno | Meta por divisão e quanto cada hora cobra da meta. |
+| Configurar | Conferir efetividade | Confere se o banco tem o ponto do Labor, o tempo-padrão e as bipagens, para a futura visão de efetividade do colaborador. Só leitura. |
 
 ![Pick cart](docs/pick-cart.png)
 
