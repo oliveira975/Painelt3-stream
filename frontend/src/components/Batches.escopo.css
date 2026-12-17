@@ -1,0 +1,591 @@
+.bt {
+  display: grid;
+  gap: 12px;
+}
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin: 0;
+}
+.erro {
+  color: var(--bad);
+  margin: 0;
+}
+.busca {
+  flex: 1 1 220px;
+  max-width: 320px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.cards {
+  display: grid;
+  /* 3 cards por linha (2 em tela média, 1 no celular) */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  /* Cards da mesma linha com a mesma altura, cada um do tamanho que precisa pra caber tudo */
+  align-items: stretch;
+}
+@media (max-width: 1100px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+/* Card no estilo dos cards de andar (Resource batch / Pick cart) */
+.card-b {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--yellow);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card-b.montado {
+  border-left-color: var(--ok);
+}
+.card-b.seguido {
+  outline: 2px solid var(--yellow);
+  background: rgba(255, 204, 0, 0.08);
+}
+.cb-corpo {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.cb-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cb-acomp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.cb-acomp input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--yellow);
+  cursor: pointer;
+}
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+.cb-andares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+}
+.tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 20px;
+}
+.tag.ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.tag.montar {
+  color: var(--warn-text);
+  background: rgba(255, 204, 0, 0.22);
+}
+/* Bloco da PICK*: linha 1 = Pick cart | Current user; linha 2 = Andar | Status | Tarefa.
+   Flex com quebra: se a tarefa não couber ao lado do status, desce inteira (nunca sai do card) */
+.cb-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 14px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.cb-pick .c-user {
+  flex: 1 1 55%;
+}
+.cb-pick .cb-campo {
+  flex: 0 0 auto;
+}
+.cb-pick .cb-campo.c-user {
+  flex: 1 1 55%;
+}
+.cb-campo {
+  display: grid;
+  gap: 1px;
+  align-content: start;
+  min-width: 0;
+}
+.cb-campo b {
+  overflow-wrap: anywhere;
+}
+/* Tarefa PICK* sempre numa linha só */
+.cb-campo .mono {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.cb-campo small,
+.cb-sec > small {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.cb-sec {
+  display: grid;
+  gap: 4px;
+}
+.cb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* WRPICK: duas por linha, maiores pra ler fácil */
+.cb-chips.wrs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 9px 5px;
+  padding-top: 4px;
+}
+.wr {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  position: relative;
+}
+.wr .wr-st {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 20px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.wr-st.ready {
+  color: var(--warn-text);
+  background: rgba(255, 204, 0, 0.22);
+}
+.wr-st.assigned {
+  color: #2a78d6;
+  background: rgba(42, 120, 214, 0.12);
+}
+.wr-st.progress {
+  color: var(--ok);
+  background: rgba(30, 138, 60, 0.12);
+}
+/* Parada em Ready: borda vermelha tracejada e selo no canto de cima à esquerda */
+.wr.parada {
+  border: 1px dashed var(--bad);
+  background: rgba(220, 38, 38, 0.06);
+}
+.parada-selo {
+  position: absolute;
+  top: -8px;
+  left: 4px;
+  line-height: 14px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #7a1f1f;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cb-tipos {
+  display: grid;
+  gap: 4px;
+}
+.cb-tipos > small {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+/* Um bloco por andar, com dois cards: Regular (amarelo) e PP (azul) */
+.tipos-andares {
+  display: grid;
+  /* os 4 andares (MT, M1, M2, M3) um ao lado do outro */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.tipo-andar.vazio {
+  opacity: 0.45;
+}
+.tipo-andar {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.ta-andar {
+  font-size: 12px;
+  font-weight: 800;
+}
+.ta-andar {
+  text-align: center;
+}
+.ta-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.tipo-n {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 2px 1px;
+  border-radius: var(--radius-sm);
+  line-height: 1.15;
+}
+.tipo-n small {
+  font-size: 9.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.tipo-n b {
+  font-size: 16px;
+}
+.tipo-n.b2c {
+  background: #f5c400;
+  color: #1d1d1d;
+}
+.tipo-n.pp {
+  background: hsl(210, 70%, 45%);
+  color: #fff;
+}
+.tipo-n.zero {
+  opacity: 0.35;
+}
+.bt.janela .tipo-n b {
+  font-size: 22px;
+}
+.tag.aguarda {
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+}
+.tag.parada {
+  background: #7a1f1f;
+  color: #fff;
+}
+.wr.depois {
+  border-color: var(--bad);
+}
+/* Selo "nova" no canto de cima do chip: o chip fica do tamanho padrão */
+.nova {
+  position: absolute;
+  top: -8px;
+  right: 4px;
+  line-height: 14px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Tipo da WRPICK: fundo do andar (B2C amarelo, PP azul) e legenda no título */
+.wr.b2c .wr-andar {
+  background: #f5c400;
+  color: #1d1d1d;
+}
+.wr.pp .wr-andar {
+  background: hsl(210, 70%, 45%);
+  color: #fff;
+}
+.wr-tit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.leg::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.leg.b2c::before {
+  background: #f5c400;
+}
+.leg.pp::before {
+  background: hsl(210, 70%, 45%);
+}
+.tag.depois {
+  background: var(--bad);
+  color: #fff;
+}
+.wr-andar {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.st-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+.st-dot.ready {
+  background: var(--yellow);
+}
+.st-dot.assigned {
+  background: #2a78d6;
+}
+.st-dot.progress {
+  background: var(--ok);
+}
+.tote {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--yellow);
+  color: #1a1a1a;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.tote .cart-t {
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.tote .slot {
+  font-size: 10px;
+  opacity: 0.7;
+}
+.tote.coletado {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+/* Pick cart e status iguais aos da tela Resource batch */
+.cart {
+  display: inline-block;
+  justify-self: start;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  font-size: 11.5px;
+}
+.st {
+  display: inline-block;
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+.st.ready {
+  color: var(--warn-text);
+  background: rgba(255, 204, 0, 0.22);
+}
+.st.assigned {
+  color: #2a78d6;
+  background: rgba(42, 120, 214, 0.12);
+}
+.st.progress {
+  color: var(--ok);
+  background: rgba(30, 138, 60, 0.12);
+}
+.hora {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 12px;
+}
+.hora.verde {
+  background: rgba(30, 138, 60, 0.14);
+  color: var(--ok);
+}
+.hora.amarelo {
+  background: rgba(255, 204, 0, 0.25);
+  color: var(--warn-text);
+}
+.hora.vermelho {
+  background: rgba(220, 38, 38, 0.14);
+  color: var(--red);
+}
+/* Botão de abrir a janela: no mesmo estilo dos filtros (Todos / MT / M1…) */
+.seg button.btn-janela {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.seg button.btn-janela:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+/* Janela à parte: 2 cards lado a lado ocupando a altura da janela, letra maior */
+.bt.janela {
+  /* altura natural: o zoom (usarEncaixe) encaixa na janela */
+  box-sizing: border-box;
+  padding: 14px 16px;
+  grid-template-rows: auto 1fr;
+}
+.bt.janela .cb-acomp {
+  font-size: 17px;
+}
+.bt.janela .wr {
+  font-size: 15px;
+}
+.bt.janela .tote {
+  font-size: 14px;
+  padding: 2px 8px;
+}
+.bt.janela .cb-campo b,
+.bt.janela .cb-campo .mono {
+  font-size: 15px;
+}
+.jan-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.jan-tit {
+  font-size: 17px;
+}
+.jan-tit small {
+  font-weight: 500;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.jan-nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.jan-nav .btn {
+  font-size: 14px;
+  padding: 9px 16px;
+}
+.jan-pos {
+  min-width: 70px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+.bt.janela .cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+}
+.bt.janela .card-b {
+  min-height: 0;
+}
+.bt.janela .cb-corpo {
+  min-height: 0;
+}
+.bt.janela .cb-acomp input:disabled {
+  cursor: default;
+}
+@media (max-width: 700px) {
+  .bt.janela .cards {
+    grid-template-columns: 1fr;
+  }
+  .bt.janela {
+    height: auto;
+  }
+}
+/* Botões de filtro iguais aos das outras telas */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}

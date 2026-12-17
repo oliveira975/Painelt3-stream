@@ -1,0 +1,786 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.seg {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+}
+.seg-lbl {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-faint);
+  padding: 0 8px 0 6px;
+}
+.seg button {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  border-radius: 7px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg button:hover {
+  color: var(--text);
+}
+.seg button.on {
+  background: var(--yellow);
+  color: var(--text);
+}
+
+.key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.key.line {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+.key.dashed {
+  width: 14px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed var(--text-dim);
+}
+.key.sq {
+  width: 11px;
+  height: 11px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.tile,
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.tile {
+  border-top: 4px solid var(--yellow);
+}
+.tile-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.tile-div {
+  font-weight: 700;
+  font-size: 14px;
+  flex: 1;
+}
+.status {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+.status.ok {
+  color: var(--ok);
+  background: rgba(30, 138, 60, 0.1);
+}
+.status.bad {
+  color: var(--red);
+  background: rgba(212, 5, 17, 0.08);
+}
+.lbl {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-faint);
+  margin-bottom: 3px;
+}
+.big {
+  display: block;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.sub {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.v {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  font-weight: 600;
+}
+.v.bad {
+  color: var(--red);
+}
+.v.ok {
+  color: var(--ok);
+}
+
+.panel {
+  margin-bottom: 14px;
+}
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 12px;
+}
+.panel-head h3 {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+  flex: 1;
+}
+/* ⚙ ao lado do título da grade Hora a hora */
+.h-cfg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cfg-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.cfg-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.hint {
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.scroll-x {
+  overflow-x: auto;
+}
+.grid {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: separate;
+  border-spacing: 3px;
+}
+.grid th {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-faint);
+  padding: 4px;
+  text-align: center;
+}
+.grid th.rowh {
+  text-align: left;
+  color: var(--text);
+  width: 90px;
+  white-space: nowrap;
+}
+.grid td {
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  text-align: center;
+  padding: 8px 4px;
+  cursor: default;
+}
+.grid td {
+  position: relative;
+}
+.ocorr-mark {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 11px;
+  line-height: 1;
+}
+.st-ok {
+  background: rgba(30, 138, 60, 0.12) !important;
+}
+.st-miss {
+  background: rgba(212, 5, 17, 0.1) !important;
+}
+.st-current {
+  background: rgba(255, 204, 0, 0.35) !important;
+  border-color: #e6b800 !important;
+}
+.grid td.st-ok .hp {
+  color: var(--ok);
+}
+.grid td.st-miss .hp {
+  color: var(--red);
+}
+.hv {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.hv.faint {
+  color: var(--text-faint);
+}
+.ha {
+  display: block;
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+.hp {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.data {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  text-align: left;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-faint);
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.data th:nth-child(n + 3) {
+  text-align: right;
+}
+.data.top th:nth-child(n + 2) {
+  text-align: right;
+}
+.top-card {
+  margin-bottom: 0;
+}
+.top-card .data td {
+  padding: 6px 4px;
+}
+/* Largura fixa nas colunas de número: nome comprido vira "…" em vez de
+   empurrar a tabela pra fora do card e cortar o Peças/h */
+.data.top {
+  table-layout: fixed;
+}
+.data.top .c-pecas {
+  width: 62px;
+}
+.data.top .c-share {
+  width: 96px;
+}
+.data.top .c-hora {
+  width: 62px;
+}
+.data.top th {
+  white-space: normal;
+  line-height: 1.25;
+  vertical-align: bottom;
+}
+.data.top td.op {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.data td {
+  padding: 7px 6px;
+  font-size: 12.5px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  white-space: nowrap;
+}
+.data td.num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.share {
+  display: inline-block;
+  width: 44px;
+  height: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-right: 8px;
+  vertical-align: middle;
+  overflow: hidden;
+}
+.pct-txt {
+  display: inline-block;
+  width: 36px;
+  text-align: right;
+}
+.share span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.rank {
+  display: inline-block;
+  width: 20px;
+  color: var(--text-faint);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.empty {
+  color: var(--text-faint);
+  font-size: 12.5px;
+  text-align: center;
+  padding: 18px 0;
+}
+
+/* Celular: seletor de divisão ocupa a largura toda, sem rolar a página pro lado */
+@media (max-width: 640px) {
+  .filters {
+    gap: 8px;
+  }
+  .seg {
+    width: 100%;
+  }
+  .seg-lbl {
+    display: none;
+  }
+  .seg button {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 4px;
+    white-space: nowrap;
+  }
+  .tile,
+  .panel {
+    padding: 14px 12px;
+  }
+  /* Top 10: sem a barrinha de %, sobra espaço pro nome */
+  .data.top .c-share {
+    width: 52px;
+  }
+  .data.top .share {
+    display: none;
+  }
+  /* Tela × equipe: 7 colunas apertadas pra caber sem rolar */
+  /* colunas iguais: a tabela nunca passa da largura do cartão */
+  .tela-tbl {
+    table-layout: fixed;
+  }
+  .tela-tbl th,
+  .tela-tbl td {
+    padding: 6px 3px;
+    font-size: 11.5px;
+    white-space: normal;
+  }
+  .tela-tbl thead th {
+    font-size: 10px;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Tela × equipe */
+.tela-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+}
+.tela-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  min-width: 0;
+}
+.tela-tit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.tela-tit small {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+.tela-zera {
+  font-size: 15px;
+}
+.tela-conta {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+.tela-perda {
+  margin: 8px 0 6px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.ruim {
+  color: var(--red);
+}
+.dim {
+  color: var(--text-faint);
+}
+.tela-tbl tr.sem-tela td,
+.tela-tbl tr.sem-tela th {
+  background: rgba(212, 5, 17, 0.08);
+}
+.tela-tbl tr.tem-quartos {
+  cursor: pointer;
+}
+.tela-tbl tr.quarto th,
+.tela-tbl tr.quarto td {
+  font-size: 0.92em;
+  color: var(--text-dim);
+}
+.tela-tbl tr.quarto th {
+  padding-left: 26px;
+  font-weight: 400;
+}
+.seta-quartos {
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 0 4px 0 0;
+  font: inherit;
+  width: 16px;
+}
+.tela-tbl thead th:nth-child(n + 2) {
+  text-align: right;
+}
+
+/* Tabela de demanda pendente (labor plan) */
+.demanda-vazio {
+  margin: 4px 0 0;
+  padding: 18px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+.demanda-tbl {
+  min-width: 460px;
+}
+.demanda-tbl th.rowh {
+  white-space: nowrap;
+}
+/* "Total" do cabeçalho alinhado à direita, igual aos números da coluna */
+.demanda-tbl thead th:nth-child(2) {
+  text-align: right;
+}
+.demanda-tbl td.strong {
+  font-weight: 700;
+  color: var(--text);
+}
+.demanda-tbl tfoot th,
+.demanda-tbl tfoot td {
+  border-top: 2px solid var(--border);
+  font-weight: 700;
+  color: var(--text);
+}
+/* Container size */
+.cs-carrinhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.cs-carrinho {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.cs-carrinho .lbl {
+  font-weight: 600;
+}
+.cs-carrinho strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.cs-carrinho small {
+  color: var(--text-dim);
+}
+.cs-bloco + .cs-bloco {
+  margin-top: 14px;
+}
+.cs-tit {
+  font-weight: 600;
+  font-size: 13.5px;
+  margin-bottom: 6px;
+}
+/* Cabe na tela (sem rolagem lateral): colunas iguais, sem a largura mínima das grades de hora */
+.cs-grid {
+  min-width: 0;
+  table-layout: fixed;
+}
+.cs-grid th.rowh {
+  width: 52px;
+}
+.cs-grid th:not(.rowh) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 520px) {
+  .cs-cx {
+    display: none;
+  }
+  .cs-grid {
+    border-spacing: 2px;
+  }
+  .cs-grid td {
+    padding: 7px 2px;
+    font-size: 12.5px;
+  }
+}
+.cs-grid td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cs-total th,
+.cs-total td {
+  font-weight: 600;
+  border-top: 2px solid var(--border);
+}
+
+/* Grade Top 10 hora a hora (operador × hora) */
+.hh-grid {
+  min-width: 620px;
+}
+.hh-grid td {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+/* Largura padrão, igual nas três divisões: a tabela ocupa o painel inteiro,
+   operador 210px (cabe o maior nome já visto, 25 letras, com o botão ✎), Total
+   72px e as 8 horas dividem o resto por igual (no mínimo 58px cada; menos que
+   isso, a tabela rola pro lado) */
+.hh-grid {
+  table-layout: fixed;
+  width: 100%;
+  min-width: calc(210px + 8 * 58px + 72px + 33px);
+}
+.hh-grid th.rowh {
+  width: 210px;
+}
+.hh-grid thead th.tot {
+  width: 72px;
+}
+.hh-grid .op-nome {
+  overflow: hidden;
+  text-overflow: clip;
+}
+.hh-grid .op-cel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hh-grid .op-nome {
+  white-space: nowrap;
+}
+.hh-grid th.cur,
+.hh-grid td.cur {
+  background: rgba(255, 204, 0, 0.3) !important;
+  border-color: #e6b800 !important;
+}
+.hh-grid td.tot,
+.hh-grid th.tot {
+  background: var(--surface) !important;
+  font-weight: 700;
+}
+/* Símbolos das faixas do Power BI (iguais aos do cartaz de produtividade) */
+.sim {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.sim.losango {
+  background: #e53935;
+  border: 1px solid #9c1c1a;
+  transform: rotate(45deg) scale(0.82);
+}
+.sim.triangulo {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 10px solid #f0a020;
+}
+.sim.circulo {
+  background: #43a047;
+  border: 1px solid #2a6b2d;
+  border-radius: 50%;
+}
+.sim.ponto {
+  background: #222;
+  border: 1px solid #000;
+  border-radius: 50%;
+}
+/* no escuro o ponto preto sumiria no fundo: vira branco (a legenda acompanha) */
+:global(.escuro) .sim.ponto {
+  background: #f3f2ec;
+  border-color: #f3f2ec;
+}
+.legenda-pbi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-left: auto;
+  font-size: 11.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-dim);
+}
+.edit-btn {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.edit-btn:hover {
+  color: var(--text);
+  border-color: var(--red);
+}
+.edit-btn.on {
+  background: var(--ok);
+  color: #fff;
+  border-color: var(--ok);
+}
+.cell-input {
+  width: 52px;
+  background: var(--surface);
+  border: 1px solid #e6b800;
+  border-radius: 5px;
+  padding: 3px 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text);
+  outline: none;
+}
+/* Celular: cartão do Tela × equipe com menos borda (fica depois do .tela-card) */
+@media (max-width: 640px) {
+  .tela-card {
+    padding: 10px 6px;
+  }
+  /* título do painel numa linha só, o resto embaixo */
+  .panel-head h3 {
+    flex-basis: 100%;
+  }
+  /* Tela × equipe: coluna da hora estreita, cabeçalho só quebra entre palavras */
+  .tela-tbl thead th {
+    font-size: 9px;
+    overflow-wrap: break-word;
+  }
+  .tela-tbl thead th:first-child {
+    width: 30px;
+  }
+  /* Hora a hora em cartões: 4 horas por linha, quadradinhos baixos */
+  table.grid.cartoes tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 10px;
+  }
+  table.grid.cartoes td {
+    padding: 6px 4px !important;
+    border-radius: 6px;
+    text-align: center !important;
+    font-size: 12px;
+  }
+  table.grid.cartoes td::before {
+    font-size: 9.5px;
+    margin-bottom: 1px;
+  }
+  table.grid.cartoes td.tot {
+    grid-column: 1 / -1;
+    text-align: right !important;
+  }
+  table.grid.cartoes td.tot::before {
+    display: inline;
+    margin-right: 8px;
+  }
+  table.grid.cartoes .ha {
+    display: block;
+    font-size: 10px;
+  }
+  /* Demanda pendente: Total na linha dele, andares 2 por linha (MT M1 / M2 M3);
+     andar que a divisão não tem (FTW sem M2/M3, APP sem MT/M1) some */
+  table.demanda-tbl.cartoes tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  table.demanda-tbl.cartoes td.strong {
+    grid-column: 1 / -1;
+  }
+  table.demanda-tbl.cartoes td.ausente {
+    display: none !important;
+  }
+}
+.extras-ecom {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-style: normal !important;
+}
+.extras-ecom b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.nota-ecom {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-style: italic;
+}

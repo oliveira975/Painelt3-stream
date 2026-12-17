@@ -332,8 +332,48 @@ def _laco():
             time.sleep(5)
 
 
+def estado_publico():
+    """O estado do coletor para as telas. Se quem coleta é o outro processo (Streamlit x site web), vem do registro
+    'agente' que ele grava no banco local a cada ciclo."""
+    if estado['rodando'] or not estado.get('outro_processo'):
+        return dict(estado)
+    with sessao_local() as s:
+        p = s.get(Painel, 'agente')
+        a = dict(p.dados) if p and isinstance(p.dados, dict) else {}
+    return {**estado, 'ultimo_ciclo': a.get('em'), 'duracao_s': a.get('duracao_s'), 'erros': a.get('erros') or {},
+            'feito': a.get('feito') or []}
+
+
+_arquivo_trava = None
+
+
+def _pegar_trava():
+    """Um coletor só por pasta de dados, mesmo com o Streamlit e o site web rodando juntos: quem pega a trava
+    (dados/coletor.lock) lê o Manhattan; o outro processo só lê o banco local. A trava solta quando o processo sai."""
+    global _arquivo_trava
+    import os
+    f = open(os.path.join(config.PASTA_DADOS, 'coletor.lock'), 'a+')
+    try:
+        if os.name == 'nt':
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return False
+    _arquivo_trava = f
+    return True
+
+
 def iniciar():
-    if estado['rodando']:
+    if estado['rodando'] or estado.get('outro_processo'):
+        return
+    if not _pegar_trava():
+        estado['outro_processo'] = True   # outro processo já coleta: este só mostra o que ele grava
+        print('[coletor] outro processo já lê o banco nesta pasta de dados; este só lê o banco local.')
         return
     estado['rodando'] = True
     threading.Thread(target=_laco, name='coletor', daemon=True).start()

@@ -1,0 +1,84 @@
+.demanda-vazio {
+  margin: 4px 0 0;
+  padding: 18px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+.scroll-x {
+  overflow-x: auto;
+}
+.data {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  text-align: left;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-faint);
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.data th:nth-child(n + 2) {
+  text-align: right;
+}
+.data td {
+  padding: 7px 6px;
+  font-size: 12.5px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  white-space: nowrap;
+}
+.data td.num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.demanda-tbl {
+  min-width: 520px;
+}
+/* "(Alpar = n)" ao lado do Para montar: quanto dele é ALPAR */
+.alp-nota {
+  margin-right: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+.demanda-tbl th.rowh {
+  white-space: nowrap;
+  text-align: left;
+}
+.demanda-tbl td.strong {
+  font-weight: 700;
+  color: var(--text);
+}
+.demanda-tbl tfoot th,
+.demanda-tbl tfoot td {
+  border-top: 2px solid var(--border);
+  font-weight: 700;
+  color: var(--text);
+}
+@media (max-width: 640px) {
+  /* Total na linha dele, andares 2 por linha (MT M1 / M2 M3); andar que a divisão não tem some */
+  table.demanda-tbl.cartoes tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  table.demanda-tbl.cartoes td.strong {
+    grid-column: 1 / -1;
+  }
+  table.demanda-tbl.cartoes td.ausente {
+    display: none !important;
+  }
+}

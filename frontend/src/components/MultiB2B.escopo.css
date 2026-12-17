@@ -1,0 +1,49 @@
+.mb2b {
+  margin-top: 18px;
+}
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+.topo h3 {
+  margin: 0;
+}
+.hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.forte {
+  font-weight: 700;
+}
+.grupo {
+  font-size: 12px;
+}
+.d {
+  display: block;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.vazio {
+  margin: 4px 0;
+}
+.tipo {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+.tipo.alpar {
+  background: rgba(22, 150, 122, 0.2);
+  color: var(--text);
+}

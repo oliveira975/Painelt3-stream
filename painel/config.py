@@ -21,6 +21,7 @@ import os
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do projeto
 PASTA_DADOS = os.environ.get('PAINEL_DADOS') or os.path.join(RAIZ, 'dados')
+PASTA_FRONT = os.path.join(RAIZ, 'frontend', 'dist')   # o front React compilado (servido pela API web)
 os.makedirs(PASTA_DADOS, exist_ok=True)
 
 

@@ -7,7 +7,7 @@ from datetime import datetime
 
 from sqlalchemy import delete, select
 
-from . import config
+from . import config, intervalo
 from .db import sessao_local
 from .manhattan import buscas
 from .manhattan.cache import esquecer
@@ -35,7 +35,8 @@ def turno(esc, data_turno=None):
     esc = nome_escala(esc)
     e = estado_turno(esc, data_turno if eh_data(data_turno) else None)
     e['escala'] = esc
-    e['coletor'] = {k: coletor.estado[k] for k in ('ultimo_ciclo', 'duracao_s', 'erros', 'fonte_producao')}
+    e['coletor'] = {k: coletor.estado_publico().get(k) for k in ('ultimo_ciclo', 'duracao_s', 'erros', 'fonte_producao')}
+    e['coletor']['intervalo_min'] = intervalo.minutos()
     return e
 
 
@@ -68,7 +69,7 @@ def ler_banco_agora():
 
 
 def status_coletor():
-    return {**coletor.estado, 'demo': config.DEMO}
+    return {**coletor.estado_publico(), 'demo': config.DEMO}
 
 
 # ------------------------------------------------------------------ meta

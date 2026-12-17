@@ -1,0 +1,169 @@
+.cx {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.cx > * {
+  min-width: 0;
+}
+.tit {
+  font-size: 15px;
+  font-weight: 600;
+}
+.sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin: 2px 0 14px;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px;
+  gap: 2px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.aviso {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin: 12px 0 0;
+}
+.caixas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+.caixa.baixo {
+  border-left-color: var(--bad);
+}
+.caixa .nome {
+  font-weight: 600;
+}
+.caixa input {
+  font: inherit;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+}
+.caixa input:focus {
+  outline: 3px solid var(--primary-soft);
+  border-color: var(--primary);
+}
+.caixa .pede {
+  color: var(--text-dim);
+}
+.estado {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bad);
+}
+.estado.ok {
+  color: var(--ok);
+}
+.resumo.baixo {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bad);
+}
+.rodape {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.btn-pri {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  cursor: pointer;
+  padding: 9px 22px;
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+}
+.btn-pri:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.msg {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.msg.erro {
+  color: var(--bad);
+}
+.scroll-x {
+  overflow-x: auto;
+}
+.grade {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.grade th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  padding: 10px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.grade td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.grade .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.grade td.baixo {
+  color: var(--bad);
+  font-weight: 600;
+}
+.grade small {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.vazio {
+  text-align: center;
+  color: var(--text-faint);
+  padding: 22px !important;
+}

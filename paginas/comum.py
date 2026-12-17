@@ -80,7 +80,7 @@ def coletor_info():
         return False, 'Ainda não leu o banco', ''
     minutos = (agora_local() - quando).total_seconds() / 60
     hora = quando.strftime('%H:%M')
-    if minutos >= 3:
+    if minutos >= 2 * intervalo.minutos() + 1:
         return False, f'Parado desde {hora}', f'O coletor do banco está parado há {int(minutos)} min (última leitura às {hora}): as telas param de atualizar.'
     if erros:
         detalhes = '; '.join(f'{k}: {v}' for k, v in (col.get('erros') or {}).items())

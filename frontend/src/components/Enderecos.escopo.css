@@ -1,0 +1,344 @@
+.end {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.end > * {
+  min-width: 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.busca {
+  display: grid;
+  gap: 8px;
+}
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.campo {
+  flex: 1 1 260px;
+  min-width: 0;
+  font: inherit;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-transform: uppercase;
+}
+.campo::placeholder {
+  text-transform: none;
+  font-family: inherit;
+}
+.campo:focus {
+  outline: 3px solid var(--primary-soft);
+  border-color: var(--primary);
+}
+.btn-pri {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  cursor: pointer;
+  padding: 8px 22px;
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+}
+.btn-pri:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin: 0;
+}
+.erro {
+  color: var(--red);
+  font-weight: 600;
+  font-size: 13px;
+  margin: 0;
+}
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+.loc {
+  display: grid;
+  gap: 8px;
+}
+.lido {
+  margin-left: auto;
+}
+.capturando .scroll-x {
+  overflow: visible !important;
+}
+.btn-oc {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--red, #d93025);
+  color: var(--red, #d93025);
+  background: transparent;
+  cursor: pointer;
+}
+.btn-oc:hover {
+  background: color-mix(in srgb, var(--red, #d93025) 10%, transparent);
+}
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.modal.oc {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+.modal.oc h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.campo-oc {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.modal.oc input[type='text'] {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.sugestoes {
+  list-style: none;
+  margin: -6px 0 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: grid;
+  gap: 2px;
+}
+.sugestoes button {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.sugestoes button:hover {
+  background: var(--surface-2);
+}
+.obs {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+.obs legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+.print {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.print img {
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  object-fit: contain;
+  object-position: left top;
+}
+.trocar {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.trocar input {
+  display: block;
+  margin-top: 4px;
+}
+.aviso-nome {
+  color: var(--red, #d93025);
+}
+.link-novo {
+  justify-self: start;
+  margin-top: -4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent, var(--text));
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.novo-colab {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--surface-2);
+}
+.ok {
+  color: var(--green, #1e8e3e);
+  font-weight: 600;
+}
+.botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.loc-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.loc-nome {
+  font-size: 15px;
+}
+.chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.sub-tit {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.scroll-x {
+  overflow-x: auto;
+}
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.tbl th,
+.tbl td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.tbl thead th {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-faint);
+  font-weight: 600;
+}
+.tbl .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tbl .desc {
+  white-space: normal;
+  min-width: 160px;
+}
+.forte {
+  font-weight: 700;
+}
+.dim {
+  color: var(--text-faint);
+}
+.encher {
+  color: #2a78d6;
+  font-weight: 700;
+}
+.alocado {
+  color: var(--warn-text);
+  font-weight: 700;
+}
+.cond {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--red);
+}
+.sentido {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 20px;
+}
+.sentido.saiu {
+  color: var(--warn-text);
+  background: rgba(255, 204, 0, 0.22);
+}
+.sentido.entrou {
+  color: var(--ok);
+  background: rgba(30, 138, 60, 0.12);
+}
+.sentido.reab {
+  color: #2a78d6;
+  background: rgba(42, 120, 214, 0.12);
+}

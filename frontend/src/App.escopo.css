@@ -1,0 +1,772 @@
+.mini-radio {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.mr-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0 4px 0 0;
+  cursor: pointer;
+}
+.mr-info img,
+.mr-info > .ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex: none;
+}
+.mr-txt {
+  display: grid;
+  min-width: 0;
+}
+.mr-txt b,
+.mr-txt small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mr-txt b {
+  font-size: 13px;
+}
+.mr-txt small {
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+.mr-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.mr-btn:hover {
+  background: var(--hover);
+}
+/* ===== Estrutura: menu lateral fixo + conteúdo (como o template Dashboard do MUI) ===== */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+.logo {
+  background: var(--red);
+  color: #fff;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 -3px 0 #ffcc00;
+}
+.logo.pequeno {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.dot.live {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-soft);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 28px 0;
+  max-width: 1700px;
+  width: 100%;
+  margin: 0 auto;
+}
+.migalhas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.migalhas b {
+  color: var(--text);
+  font-weight: 600;
+}
+.header-dir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* no celular/PWA nada do cabeçalho espreme (valor da IA, sino...): o que não cabe desce pra linha de baixo */
+.header-dir > * {
+  flex-shrink: 0;
+}
+.sino-topo b,
+.sino-hora {
+  white-space: nowrap;
+}
+.pill-btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+.pill-btn:hover {
+  color: var(--text);
+}
+.online-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  min-width: 240px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.on-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.on-nome {
+  font-weight: 600;
+}
+.on-item small,
+.on-vazio {
+  color: var(--text-faint);
+  margin: 0;
+}
+.on-item small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.pt-on {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f9e44;
+  flex: none;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* no celular/PWA o texto não quebra em coluna */
+  flex-shrink: 0;
+}
+/* Seletor de turno do dono (T3 / Marshall) */
+.escala-sel {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+.appbar .escala-sel {
+  margin-left: auto;
+  max-width: 110px;
+}
+.icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.icon-btn.borda {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.icon-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.icon-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.gira {
+  animation: gira 0.9s linear infinite;
+}
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tema-wrap {
+  position: relative;
+}
+.sino-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 6px;
+}
+/* Celular: o painel ocupa a largura da tela (não passa da borda) e rola por dentro */
+@media (max-width: 640px) {
+  .sino-menu {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: var(--sino-topo, 64px);
+    width: auto;
+    max-height: calc(100vh - var(--sino-topo, 64px) - 12px);
+    max-height: calc(100dvh - var(--sino-topo, 64px) - 12px);
+  }
+}
+.sino-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px 8px;
+  font-size: 13.5px;
+}
+.sino-topo .link {
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.sino-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-left: 3px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.sino-item.sistema {
+  cursor: pointer;
+}
+.sino-item.novo {
+  background: var(--primary-soft);
+}
+.sino-item.encerrado {
+  opacity: 0.7;
+}
+.sino-item.andar,
+.toast.andar {
+  border-left-color: var(--warn);
+}
+.sino-item.tela,
+.toast.tela,
+.sino-item.proj,
+.toast.proj,
+.sino-item.bad {
+  border-left-color: var(--bad);
+}
+.sino-item.cart,
+.toast.cart,
+.sino-item.caixa,
+.toast.caixa,
+.sino-item.batch,
+.toast.batch,
+.sino-item.monitor,
+.toast.monitor,
+.sino-item.acaba,
+.toast.acaba,
+.sino-item.hora,
+.toast.hora,
+.sino-item.parado,
+.toast.parado,
+.sino-item.agente,
+.toast.agente,
+.sino-item.warn {
+  border-left-color: var(--warn);
+}
+.sino-item.info {
+  border-left-color: var(--primary);
+}
+.sino-hora {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+  min-width: 38px;
+}
+.sino-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sino-corpo span {
+  color: var(--text-dim);
+}
+.sino-corpo small {
+  color: var(--ok);
+}
+.sino-vazio {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  padding: 4px 8px 8px;
+  margin: 0;
+}
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+}
+.toast {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.toast .sino-corpo {
+  flex: 1;
+}
+.toast-x {
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 0;
+}
+.tema-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  box-shadow: var(--shadow);
+}
+.tema-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.tema-menu button:hover {
+  background: var(--hover);
+}
+.tema-menu button.on {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.conteudo {
+  padding: 8px 28px 48px;
+  max-width: 1700px;
+  width: 100%;
+  margin: 0 auto;
+}
+.titulo {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  margin: 18px 0 16px;
+}
+
+/* ===== Avisos (MUI Alert "soft") ===== */
+.alerta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+.alerta.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.alerta.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.alerta.info {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.alerta-txt {
+  flex: 1;
+  min-width: 220px;
+}
+.alerta button {
+  background: var(--primary);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alerta button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.envio-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+}
+.envio-barra {
+  flex: 1 1 420px;
+  margin-bottom: 0;
+  align-self: center;
+}
+.envio-linha > span:first-child {
+  flex: 1;
+  min-width: 220px;
+}
+.envio-linha .nb {
+  font-size: 12.5px;
+  color: var(--bad);
+  font-weight: 600;
+}
+.envio-linha .nb.on {
+  color: var(--ok);
+}
+
+.cartaz-wrap {
+  max-width: 1100px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.cartaz-wrap iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+/* ===== Modais ===== */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  background: hsla(220, 30%, 5%, 0.5);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 200;
+  overflow-y: auto;
+}
+.popup-aviso {
+  border-top: 4px solid var(--bad);
+}
+.popup-aviso.agente,
+.popup-aviso.caixa {
+  border-top-color: var(--warn);
+}
+.popup-aviso h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.popup-aviso.tela h2 {
+  color: var(--bad);
+}
+.popup-hora {
+  font-size: 12px;
+}
+.modal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+.modal h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.modal-sub {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-weight: 500;
+  font-size: 14px;
+}
+.campo input {
+  width: 140px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.campo input:focus {
+  outline: 3px solid var(--primary-soft);
+  border-color: var(--primary);
+}
+.modal-erro {
+  color: var(--bad);
+  font-weight: 500;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.modal-ok {
+  color: var(--ok);
+  font-weight: 600;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.modal-botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.btn-pri,
+.btn-sec {
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.btn-pri {
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+}
+.btn-pri:disabled,
+.btn-sec:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn-sec {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* ===== Celular: menu vira gaveta, barra no topo ===== */
+.so-cel,
+.veu {
+  display: none;
+}
+@media (max-width: 900px) {
+  .so-cel {
+    display: inline-grid;
+  }
+  .so-pc {
+    display: none;
+  }
+  .appbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding: 8px 10px;
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--border);
+  }
+  .appbar-tit {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header {
+    padding: 12px 16px 0;
+  }
+  .migalhas {
+    display: none;
+  }
+  .header-dir {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .ia-teto {
+    display: none; /* celular: só o gasto, o teto fica no título */
+  }
+  .header-dir > .icon-btn:first-of-type {
+    display: none; /* o atualizar já está na barra de cima */
+  }
+  .conteudo {
+    padding: 4px 16px 40px;
+  }
+  .titulo {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .pill:first-child {
+    display: none;
+  }
+}
+/* Sub-abas dos turnos (T1 / T2 / T3, regra do Dashboard) */
+.turnos-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -4px 0 14px;
+  padding: 3px;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.turnos-abas button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.turnos-abas button b {
+  color: var(--text);
+  margin-right: 2px;
+}
+.turnos-abas button:hover {
+  background: var(--surface);
+}
+.turnos-abas button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  font-weight: 600;
+}
+.turnos-abas button.atual:not(.on) {
+  outline: 1px dashed var(--border);
+}

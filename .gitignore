@@ -34,3 +34,6 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 dados_demo/
+
+# front React: os pacotes ficam fora; o frontend/dist (compilado) vai junto, para rodar sem o Node
+frontend/node_modules/
