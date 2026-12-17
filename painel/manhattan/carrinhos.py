@@ -12,8 +12,9 @@ from .. import config
 from . import consultas as m
 from .cache import guardado
 from .consultas import STATUS_EM_ABERTO, e_andar, f, floor_of, hora_local, iso, ler_iso, rnd, s, sv, usuario, chave_usuario, agora_local
-from .telas import (PERSONA_TRANSACOES, STATUS_IN_PROGRESS, STATUS_READY, TRANSACOES_PICKING, USUARIO_PUTWALL, _info_olpns,
-                    agora_iso, criacao_da_tarefa, divisao_do_pick, e_persona, slot_da_linha, tempo_desde)
+from .telas import (PERSONA_TRANSACOES, STATUS_IN_PROGRESS, STATUS_READY, TRANSACOES_CARRINHO, USUARIO_PUTWALL, _info_olpns,
+                    agora_iso, criacao_da_tarefa, divisao_do_pick, e_byorder_grupo, e_byorder_transacao, e_persona, slot_da_linha,
+                    tempo_desde)
 
 
 # ------------------------------------------------------------------ Resource batch
@@ -131,7 +132,7 @@ def _olpn_mais_velha(ls, info):
 
 def _pick_cart():
     tasks = [t for t in m.tarefas(status=[STATUS_READY, STATUS_IN_PROGRESS], dias=14, com_carrinho=True)
-             if sv(t, 'TransactionId') in TRANSACOES_PICKING]
+             if sv(t, 'TransactionId') in TRANSACOES_CARRINHO]
     linhas = defaultdict(list)
     if tasks:
         for d in m.detalhes([sv(t, 'TaskId') for t in tasks]):
@@ -191,7 +192,8 @@ def _pick_cart():
             'tarefa': tid, 'status': status_nome.get(sv(t, 'Status'), sv(t, 'StatusDescription')), 'transacao': t.get('TransactionId'),
             'usuario': usuario(t, 'CurrentUserId'), 'montou': usuario(t, 'CreatedBy'), 'carrinho': t.get('PickCartNumber'),
             'origem': t.get('SourceLocationId'), 'andar': andar_tarefa, 'andares': andares, 'multinivel': len(andares) > 1,
-            'byorder': any('byorder' in sv(d, 'ResourceGroupId').lower() for d in ls) and not persona, 'persona': persona,
+            'byorder': (e_byorder_transacao(sv(t, 'TransactionId')) or any(e_byorder_grupo(sv(d, 'ResourceGroupId')) for d in ls))
+                       and not persona, 'persona': persona,
             'totes': [{'tote': k, 'andares': sorted(v[0]), 'coletado': v[1], 'olpn': v[2], 'slot': v[3]} for k, v in sorted(totes.items())],
             'linhas': len(ls), 'pecas': rnd(sum(f(d, 'Quantity') for d in ls)),
             'faltam': rnd(sum(max(f(d, 'Quantity') - f(d, 'CompletedQuantity'), 0) for d in abertas)),

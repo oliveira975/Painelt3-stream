@@ -116,6 +116,17 @@ def tarefas_por_grupos(status, grupos, dias=14):
         Task.CreatedDateTime >= agora_utc() - timedelta(days=dias), Task.TaskId.in_(sub)))
 
 
+def tarefas_byorder(status, dias=14):
+    """Tarefas no status com transação *BYOrder* ou com task group do BYOrder (*BYOrder*, BY_ORD_*, BY_Multi)."""
+    sub = select(AssignableTaskGroup.TaskId).where(or_(
+        AssignableTaskGroup.TaskGroupId.like('%byorder%'), AssignableTaskGroup.TaskGroupId.like('BY!_ORD%', escape='!'),
+        AssignableTaskGroup.TaskGroupId == 'BY_Multi'))
+    return _listar(select(Task).where(
+        Task.OrgId == config.ORG, Task.Status == status,
+        Task.CreatedDateTime >= agora_utc() - timedelta(days=dias),
+        or_(Task.TransactionId.like('%byorder%'), Task.TaskId.in_(sub))))
+
+
 def tarefas_resource_batch(dias=14):
     """Ready / Assigned / In Progress com alguma linha num resource batch."""
     sub = select(TaskDetail.TaskId).where(TaskDetail.OrgId == config.ORG, TaskDetail.ResourceBatchId.is_not(None),

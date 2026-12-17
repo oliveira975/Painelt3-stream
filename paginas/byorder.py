@@ -107,6 +107,65 @@ def _persona():
 def pagina_byorder():
     st.title('BY ORDER')
     _byorder()
+    diagnostico()
+
+
+def _diagnostico():
+    """O que o banco tem de BYOrder em aberto (Held, Ready, Assigned, In Progress) nos últimos 14 dias:
+    pela transação / task group, e os carrinhos (PICK) cujas linhas têm resource group do BYOrder."""
+    from collections import Counter
+
+    from painel.manhattan import consultas as m
+    from painel.manhattan.consultas import NOME_STATUS, s, sv
+    from painel.manhattan.telas import e_byorder_grupo, e_persona
+
+    tarefas = []
+    for st_ in ('2000', '3000', '5000', '7000'):
+        tarefas += m.tarefas_byorder(st_, 14)
+    grupos = {}
+    for r in m.grupos_das_tarefas([sv(t, 'TaskId') for t in tarefas]):
+        if s(r, 'TaskGroupId'):
+            grupos.setdefault(sv(r, 'TaskId'), set()).add(s(r, 'TaskGroupId'))
+    c = Counter()
+    for t in tarefas:
+        tid = sv(t, 'TaskId')
+        c[('PICK (carrinho)' if tid.upper().startswith('PICK') else 'WRPICK', NOME_STATUS.get(sv(t, 'Status'), sv(t, 'Status')),
+           sv(t, 'TransactionId'), ' · '.join(sorted(grupos.get(tid, []))) or '(sem grupo)',
+           'sim' if e_persona(sv(t, 'TransactionId')) else '')] += 1
+    por_tarefa = [{'Tipo': k[0], 'Status': k[1], 'Transação': k[2], 'Task groups': k[3], 'Persona': k[4], 'Tarefas': n}
+                  for k, n in sorted(c.items())]
+
+    carts = m.tarefas(status=['3000', '5000', '7000'], dias=14, com_carrinho=True)
+    ids = [sv(t, 'TaskId') for t in carts if sv(t, 'TaskId').upper().startswith('PICK')]
+    rg = {}
+    for d in m.detalhes(ids):
+        if e_byorder_grupo(sv(d, 'ResourceGroupId')):
+            rg.setdefault(sv(d, 'TaskId'), set()).add(sv(d, 'ResourceGroupId'))
+    c2 = Counter()
+    for t in carts:
+        tid = sv(t, 'TaskId')
+        if tid in rg:
+            c2[(NOME_STATUS.get(sv(t, 'Status'), sv(t, 'Status')), sv(t, 'TransactionId'), ' · '.join(sorted(rg[tid])))] += 1
+    por_carrinho = [{'Status': k[0], 'Transação': k[1], 'Resource groups': k[2], 'Carrinhos': n} for k, n in sorted(c2.items())]
+    return por_tarefa, por_carrinho
+
+
+def diagnostico():
+    with st.expander('Conferir no banco: o que existe de BYOrder em aberto'):
+        st.caption('Lista as tarefas em aberto dos últimos 14 dias com transação *BYOrder* ou task group do BYOrder '
+                   '(*BYOrder*, BY_ORD_*, BY_Multi), e os carrinhos cujas linhas têm resource group do BYOrder. '
+                   'Serve para ver os nomes reais quando algo não aparece na tela. Só leitura.')
+        if st.button('Conferir', key='byo_diag'):
+            try:
+                st.session_state['byo_diag_res'] = _diagnostico()
+            except Exception as e:  # noqa: BLE001
+                st.error(f'O banco não respondeu: {e}')
+        r = st.session_state.get('byo_diag_res')
+        if r:
+            st.markdown('**Tarefas (WRPICK e carrinhos) por transação e task group**')
+            comum.tabela(r[0]) if r[0] else st.caption('Nenhuma.')
+            st.markdown('**Carrinhos com resource group do BYOrder**')
+            comum.tabela(r[1]) if r[1] else st.caption('Nenhum.')
 
 
 def pagina_persona():

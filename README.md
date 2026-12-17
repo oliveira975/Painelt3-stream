@@ -133,6 +133,9 @@ a hora 22 é sempre do T3. O Manhattan grava em UTC; o painel mostra no horário
 
 Em **Configurar › Meta do turno**:
 - **Meta por divisão:** Footwear, Apparel, E-commerce, mais o BY ORDER de controle.
+- **BY ORDER:** a WRPICK entra pela transação *BYOrder* ou pelo task group do BYOrder (*BYOrder*, `BY_ORD_*`, `BY_Multi`).
+  O carrinho (PICK) em progresso ou montado é BYOrder pela transação *BYOrder* ou pelo resource group das linhas.
+  Na tela BY ORDER, **Conferir no banco** lista os nomes reais de transação e grupo do que está em aberto.
 - **% por hora:** quanto cada hora cobra da meta. A hora deixada em branco divide por igual o que sobra.
 
 Durante o turno, a meta vale para o turno que está rodando. Fora do horário, a tela pergunta se a meta é
