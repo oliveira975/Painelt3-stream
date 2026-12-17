@@ -14,7 +14,7 @@ def conteudo():
     if comum.aguardando(dados):
         return
     andares = dados.get('andares') or []
-    st.caption(f'Banco lido às {C.hhmm(comum.foto_quando("b2b_assigned")) or "—"} (atualiza a cada 1 min) · '
+    st.caption(f'Banco lido às {C.hhmm(comum.foto_quando("b2b_assigned")) or "—"} ({comum.cada_txt()}) · '
                'B2B (Adidas_Pick_Cart) em Assigned, últimos 14 dias')
     if not andares:
         st.info('Nenhuma tarefa B2B em Assigned agora.')

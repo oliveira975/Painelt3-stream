@@ -38,7 +38,7 @@ def chave(e):
 def de_batch(filtro, termo):
     tb = comum.foto('totes_batch')
     st.caption(f'Totes T* das tarefas com resource batch, acompanhados pelo coletor até chegar no putwall · lido às '
-               f'{C.hhmm(comum.foto_quando("totes_batch")) or "—"} · atualiza a cada 1 min')
+               f'{C.hhmm(comum.foto_quando("totes_batch")) or "—"} · {comum.cada_txt()}')
     if comum.aguardando(tb):
         return
     if tb.get('erro'):

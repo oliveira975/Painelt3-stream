@@ -33,7 +33,7 @@ def conteudo(filtro, q):
     conta = dados.get('contagem') or {}
     for col, (k, (nome, ic)) in zip(st.columns(4), SIT.items()):
         col.metric(f'{ic} {nome}', conta.get(k, 0))
-    st.caption(f'Batches das últimas {dados.get("janela_h", "—")} h · banco lido às {C.hhmm(comum.foto_quando("consolidacao")) or "—"} · atualiza a cada 1 min')
+    st.caption(f'Batches das últimas {dados.get("janela_h", "—")} h · banco lido às {C.hhmm(comum.foto_quando("consolidacao")) or "—"} · {comum.cada_txt()}')
     chave = {v[0]: k for k, v in SIT.items()}.get(filtro)
     vis = [b for b in lista if (not chave or b.get('situacao') == chave) and
            (not q or q in b['batch'].upper() or any(q in c.upper() for c in b.get('carrinhos') or []) or

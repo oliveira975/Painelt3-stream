@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Coletor em segundo plano: faz o que o Agente T3 fazia, mas lendo o banco e gravando no SQLite local.
 
-A cada ciclo (config.CACHE_S, 60 s):
+A cada ciclo (1, 5 ou 10 min, escolhido na barra lateral; padrão PAINEL_CACHE_S):
   - tarefas para montar (t3_tarefas) e TAREFAS_<div> (labor plan + sem tela por hora)
   - ranking do turno -> manhattan_hora, meia_hora, ultimo_bip; no turno em andamento também
     produção por hora (QUERY_HOURLY; sem ela, o ranking), Top 10, Top 10 hora a hora e pessoas por hora
@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 
-from .. import config
+from .. import config, intervalo
 from ..db import sessao_local
 from ..manhattan import carrinhos, consolidacao, ranking, telas
 from ..manhattan.consultas import agora_local, iso
@@ -113,7 +113,7 @@ def _sem_tela(por_div):
             lh.pecas_min = n if lh.pecas_min is None else min(lh.pecas_min, n)
             lh.pecas_ultima = n
             if n <= LIMITE_TELA[d] and antes:
-                seg = int(min(time.time() - antes, 3 * config.CACHE_S))  # leitura parada não conta horas a fio
+                seg = int(min(time.time() - antes, 3 * intervalo.segundos()))  # leitura parada não conta horas a fio
                 lh.seg_sem_tela = (lh.seg_sem_tela or 0) + seg
                 q = dict(lh.seg_quartos or {})
                 q[quarto] = int(q.get(quarto, 0)) + seg
@@ -327,7 +327,9 @@ def _laco():
             ciclo()
         except Exception:  # noqa: BLE001
             traceback.print_exc()
-        time.sleep(max(5, config.CACHE_S - (time.time() - inicio)))
+        # espera o intervalo escolhido; olha a escolha a cada 5 s (trocar para menos já vale no próximo olhar)
+        while time.time() - inicio < max(5, intervalo.segundos()):
+            time.sleep(5)
 
 
 def iniciar():

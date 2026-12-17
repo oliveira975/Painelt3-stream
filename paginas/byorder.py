@@ -34,7 +34,7 @@ def tela(persona):
     chave = 'para_montar_persona' if persona else 'para_montar_byorder'
     d = comum.foto(chave) or {}
     carts = comum.foto('pick_cart') or {}
-    st.caption(f'Para montar lido às {C.hhmm(comum.foto_quando(chave)) or "—"} · carrinhos às {C.hhmm(comum.foto_quando("pick_cart")) or "—"} · atualiza a cada 1 min')
+    st.caption(f'Para montar lido às {C.hhmm(comum.foto_quando(chave)) or "—"} · carrinhos às {C.hhmm(comum.foto_quando("pick_cart")) or "—"} · {comum.cada_txt()}')
     marca = 'persona' if persona else 'byorder'
     lista_c = carts.get('lista') or []
     errados = [(t, C.aviso_byorder(t)) for t in lista_c if t.get(marca)]

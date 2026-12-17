@@ -62,7 +62,7 @@ def tela(modo='', chave=''):
     dados = comum.foto('pick_cart')
     if comum.aguardando(dados):
         return
-    st.caption(f'Banco lido às {C.hhmm(comum.foto_quando("pick_cart")) or "—"} · atualiza a cada 1 min')
+    st.caption(f'Banco lido às {C.hhmm(comum.foto_quando("pick_cart")) or "—"} · {comum.cada_txt()}')
     base = [t for t in dados.get('lista') or []
             if (modo != 'multinivel' or t.get('multinivel')) and (modo != 'byorder' or t.get('byorder')) and (modo != 'persona' or t.get('persona'))]
     pos = lambda a: C.ANDARES.index(a) if a in C.ANDARES else 99  # noqa: E731

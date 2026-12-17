@@ -69,7 +69,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | `DB_SSL_VERIFY_IDENTITY` | `1` para conferir o nome do servidor no certificado. |
 | `PAINEL_DEMO` | `1` gera dados de exemplo, sem banco. |
 | `PAINEL_ORG` | ORG_ID do Manhattan. |
-| `PAINEL_CACHE_S` | Segundos entre as leituras do coletor (padrão 60). |
+| `PAINEL_CACHE_S` | Intervalo inicial do coletor em segundos (padrão 60 = 1 min). Depois vale o escolhido na barra lateral. |
 | `PAINEL_SEM_COLETOR` | `1` só mostra o que já está gravado, sem ler o banco. |
 | `PAINEL_DADOS` | Pasta dos dados locais (padrão `dados/`). |
 | `PAINEL_DB_LOCAL` | URL SQLAlchemy do banco local, se quiser trocar o SQLite. |
@@ -100,6 +100,8 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 **Barra lateral**
 - **Turno:** *Automático* segue o relógio. Também dá para escolher T1, T2 ou T3 para ver o último turno deles.
 - **Coletor:** mostra quando o banco foi lido pela última vez, ou o erro da leitura.
+- **Ler o banco a cada:** 1, 5 ou 10 min. É o intervalo do coletor, vale para todos e fica gravado. Intervalo maior
+  pesa menos no banco; a tela continua se redesenhando a cada 30 s com o que já foi lido.
 - **Ler o banco agora:** lê o banco na hora, espera terminar e já mostra os números novos.
   Sem clicar, as telas se atualizam sozinhas a cada 30 s e o coletor lê o banco a cada minuto.
 

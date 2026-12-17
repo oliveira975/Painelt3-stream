@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from painel import calculos as C
-from painel import config, servico
+from painel import config, intervalo, servico
 from painel.manhattan.consultas import agora_local
 from painel.turno import ESCALAS, escala_do_relogio
 
@@ -99,9 +99,13 @@ def barra_lateral():
             st.warning('Modo DEMO: dados de exemplo, sem o banco.')
         ok, texto, _ = coletor_info()
         (st.success if ok else st.error)(f'Coletor: {texto}', icon='🔄' if ok else '⚠️')
+        st.selectbox('Ler o banco a cada', intervalo.OPCOES_MIN, index=intervalo.OPCOES_MIN.index(intervalo.minutos()),
+                     format_func=lambda m: f'{m} min', key='intervalo_min', on_change=_salvar_intervalo,
+                     help='De quanto em quanto tempo o coletor lê o Manhattan. Vale para todos que usam o painel. '
+                          'Intervalo maior = menos peso no banco, números menos frescos. A tela se redesenha a cada 30 s '
+                          'com o que o coletor já leu.')
         if st.button('Ler o banco agora', width='stretch',
-                     help='Lê o Manhattan agora, sem esperar o próximo minuto, e já mostra os números novos. '
-                          'A tela também se atualiza sozinha a cada 30 s.'):
+                     help='Lê o Manhattan agora, sem esperar a próxima leitura, e já mostra os números novos.'):
             with st.spinner('Lendo o banco…'):
                 erros = servico.ler_banco_agora()
             limpar_cache()
@@ -114,6 +118,16 @@ def barra_lateral():
                 st.toast('Leitura com erro: ' + '; '.join(f'{k}: {v}' for k, v in erros.items())[:300], icon='⚠️')
             else:
                 st.toast('Banco lido agora.', icon='✅')
+
+
+def _salvar_intervalo():
+    intervalo.salvar(st.session_state['intervalo_min'])
+    st.toast(f'O coletor vai ler o banco a cada {intervalo.minutos()} min.', icon='🔄')
+
+
+def cada_txt():
+    """'atualiza a cada N min' das legendas."""
+    return f'atualiza a cada {intervalo.minutos()} min'
 
 
 def aviso_coletor():

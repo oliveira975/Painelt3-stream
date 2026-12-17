@@ -65,7 +65,7 @@ def conteudo(andar, status, termo):
     for x in antigos:
         if x['andar'] not in por_andar or x['desde'] < por_andar[x['andar']]['desde']:
             por_andar[x['andar']] = x
-    st.caption(f'Banco lido às {C.hhmm(comum.foto_quando("resource_batch")) or "—"} · atualiza a cada 1 min')
+    st.caption(f'Banco lido às {C.hhmm(comum.foto_quando("resource_batch")) or "—"} · {comum.cada_txt()}')
 
     if antigos:
         c1, c2, c3 = st.columns(3)
