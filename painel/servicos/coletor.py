@@ -368,12 +368,27 @@ def _pegar_trava():
     return True
 
 
+def _esperar_trava():
+    """Outro processo coleta: tenta a trava a cada 30 s e assume o coletor quando ele fechar."""
+    while not _pegar_trava():
+        time.sleep(30)
+    estado['outro_processo'] = False
+    estado['rodando'] = True
+    print('[coletor] o outro processo fechou; este passou a ler o banco.')
+    _laco()
+
+
 def iniciar():
-    if estado['rodando'] or estado.get('outro_processo'):
-        return
-    if not _pegar_trava():
+    with _trava_iniciar:
+        if estado['rodando'] or estado.get('outro_processo'):
+            return
+        if _pegar_trava():
+            estado['rodando'] = True
+            threading.Thread(target=_laco, name='coletor', daemon=True).start()
+            return
         estado['outro_processo'] = True   # outro processo já coleta: este só mostra o que ele grava
         print('[coletor] outro processo já lê o banco nesta pasta de dados; este só lê o banco local.')
-        return
-    estado['rodando'] = True
-    threading.Thread(target=_laco, name='coletor', daemon=True).start()
+        threading.Thread(target=_esperar_trava, name='coletor-espera', daemon=True).start()
+
+
+_trava_iniciar = threading.Lock()
