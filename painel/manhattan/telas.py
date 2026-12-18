@@ -22,9 +22,6 @@ STATUS_ASSIGNED = '5000'
 STATUS_IN_PROGRESS = '7000'
 TRANSACOES_PICKING = ['Adidas_Pick_to_Cart', 'Adidas_Pick_Cart', 'Adidas_Pick_Cart_B2C', 'Adidas_Pick_Cart_PP']
 PERSONA_TRANSACOES = ['Adidas_Pick_Cart_B2C_Per', 'Adidas_Pick_Cart_B2C_Per_M', 'Adidas_Pick_Cart_B2C_BYOrder_PER']
-BYORDER_TRANSACOES = ['Adidas_Pick_Cart_B2C_BYOrder', 'Adidas_Pick_Cart_B2C_BYOrder_PP']
-# carrinhos (em progresso / pick cart): as transações de picking + as do BYOrder (o carrinho pode ficar com a transação dele)
-TRANSACOES_CARRINHO = TRANSACOES_PICKING + BYORDER_TRANSACOES
 USUARIO_PUTWALL = 'srv_br5078mhemawmamslmp1api'
 
 
@@ -55,19 +52,14 @@ def e_persona(transacao):
     return (transacao or '').lower() in [t.lower() for t in PERSONA_TRANSACOES]
 
 
-def e_byorder_transacao(transacao):
-    return 'byorder' in (transacao or '').lower() and not e_persona(transacao)
-
-
 def e_byorder_grupo(grupo):
-    """Task group / resource group do BYOrder: *BYOrder*, BY_ORD_* (multinível) e BY_Multi."""
+    """Só para o diagnóstico "Conferir no banco": grupo com cara de BYOrder (*BYOrder*, BY_ORD_*, BY_Multi).
+    A contagem do painel segue o Agente T3: task groups fixos (BYORDER) e 'byorder' no resource group dos carrinhos."""
     g = (grupo or '').lower()
     return 'byorder' in g or g.startswith('by_ord') or g == 'by_multi'
 
 
 def lado_da_transacao(tr):
-    if tr in BYORDER_TRANSACOES:
-        return 'B2C'
     return {'Adidas_Pick_Cart': 'B2B', 'Adidas_Pick_Cart_B2C': 'B2C', 'Adidas_Pick_Cart_PP': 'B2C'}.get(tr)
 
 
@@ -158,14 +150,6 @@ def _buscar_para_montar(grupo):
                     continue  # BYOrder_PER é Persona
                 tipo_da_tarefa[tid] = tipo['nome']
                 tasks_by_id[tid] = t
-    extras = []
-    if grupo == 'byorder':
-        # também as que não estão na lista fixa de task groups: transação *BYOrder* ou grupo BYOrder com outro nome
-        extras = [t for t in m.tarefas_byorder(status, 14)
-                  if sv(t, 'TaskId') not in tasks_by_id and not sv(t, 'TaskId').upper().startswith('PICK')
-                  and not e_persona(sv(t, 'TransactionId'))]
-        for t in extras:
-            tasks_by_id[sv(t, 'TaskId')] = t
     details, grupos = [], {}
     if tasks_by_id:
         ids = list(tasks_by_id)
@@ -175,10 +159,6 @@ def _buscar_para_montar(grupo):
             if s(r, 'TaskGroupId'):
                 por[sv(r, 'TaskId')].add(s(r, 'TaskGroupId'))
         grupos = {t: ' · '.join(sorted(g)) for t, g in por.items()}
-    for t in extras:
-        tid = sv(t, 'TaskId')
-        multi = any('multi' in g.lower() for g in grupos.get(tid, '').split(' · '))
-        tipo_da_tarefa[tid] = 'BYORDER Multinível' if multi else 'BYORDER'
     return ParaMontar(tipo_da_tarefa, tasks_by_id, details, grupos)
 
 
@@ -371,7 +351,7 @@ def _grupo_por_linhas(details, tasks=None):
             persona = persona or e_persona(sv(tasks.get(tid, {}), 'TransactionId'))
         if persona:
             g[tid] = 'persona'
-        elif e_byorder_grupo(rg) or (tasks is not None and e_byorder_transacao(sv(tasks.get(tid, {}), 'TransactionId'))):
+        elif 'byorder' in rg:
             g.setdefault(tid, 'byorder')
     return g
 
@@ -382,21 +362,21 @@ def em_progresso():
 
 def _em_progresso():
     tasks = OrderedDict(
-        (sv(t, 'TaskId'), t) for t in m.tarefas(status=STATUS_IN_PROGRESS, transacoes=TRANSACOES_CARRINHO, dias=14)
+        (sv(t, 'TaskId'), t) for t in m.tarefas(status=STATUS_IN_PROGRESS, transacoes=TRANSACOES_PICKING, dias=14)
         if sv(t, 'TaskId').upper().startswith('PICK') and s(t, 'PickCartNumber') and s(t, 'CurrentUserId'))
     details = [d for d in m.detalhes(list(tasks)) if sv(d, 'TaskId') in tasks] if tasks else []
     grupo_tarefa = _grupo_por_linhas(details, tasks)
     grupos = OrderedDict((('byorder', Soma()), ('persona', Soma())))
 
     prontas = OrderedDict(
-        (sv(t, 'TaskId'), t) for t in m.tarefas(status=STATUS_READY, transacoes=TRANSACOES_CARRINHO, dias=14)
+        (sv(t, 'TaskId'), t) for t in m.tarefas(status=STATUS_READY, transacoes=TRANSACOES_PICKING, dias=14)
         if sv(t, 'TaskId').upper().startswith('PICK') and s(t, 'PickCartNumber'))
     montadas_lado = {}
     montadas_grupo = OrderedDict((('byorder', [Soma(), set()]), ('persona', [Soma(), set()])))
     montadas_grupo_lado = defaultdict(Soma)
     if prontas:
         dp = [d for d in m.detalhes(list(prontas)) if sv(d, 'TaskId') in prontas]
-        grupo_pronta = _grupo_por_linhas(dp, prontas)
+        grupo_pronta = _grupo_por_linhas(dp)
         for d in dp:
             if sv(d, 'Status') == '9000':
                 continue

@@ -6,10 +6,10 @@ rem   rodar_web.bat demo   dados de exemplo (sem o banco)
 setlocal
 cd /d "%~dp0"
 if /i "%1"=="demo" (
-  set PAINEL_DEMO=1
-  set PAINEL_DADOS=%~dp0dados_demo
+  set "PAINEL_DEMO=1"
+  set "PAINEL_DADOS=%~dp0dados_demo"
 ) else (
-  set PAINEL_DEMO=
+  set "PAINEL_DEMO="
   if not exist .env (
     echo Falta o arquivo .env: copie o .env.example para .env e preencha os dados do banco.
     pause
