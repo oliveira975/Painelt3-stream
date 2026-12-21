@@ -270,13 +270,14 @@ export default function Batches(props) {
                         </div>
                       )}
                       <div className="cb-sec">
+                        {/* Tote finalizado (nada mais a separar nele) sai da tela; só fica a contagem */}
                         <small>
-                          Totes ({x.totes.length}
-                          {x.totes.length > 0 && ` · ${x.totes.filter((c) => c.coletado).length} terminados`})
+                          Totes ({x.totes.filter((c) => !c.coletado).length}
+                          {x.totes.some((c) => c.coletado) && ` · ${x.totes.filter((c) => c.coletado).length} finalizados fora da tela`})
                         </small>
-                        {x.totes.length ? (
+                        {x.totes.some((c) => !c.coletado) ? (
                           <div className="cb-chips">
-                            {x.totes.map((c) => (
+                            {x.totes.filter((c) => !c.coletado).map((c) => (
                               <span
                                 key={c.tote}
                                 className={cl('tote mono', { coletado: c.coletado })}
@@ -289,7 +290,9 @@ export default function Batches(props) {
                             ))}
                           </div>
                         ) : (
-                          <span className="hint">sem tote ainda (aparece quando o carrinho é montado)</span>
+                          <span className="hint">
+                            {x.totes.length ? 'todos os totes já finalizados' : 'sem tote ainda (aparece quando o carrinho é montado)'}
+                          </span>
                         )}
                       </div>
                     </div>

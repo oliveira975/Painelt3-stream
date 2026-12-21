@@ -73,11 +73,11 @@ mesmo banco local e usa o mesmo coletor. Ela é a indicada quando várias pessoa
 
 ```bat
 pip install -r requirements.txt
-rodar_web.bat               &rem abre em http://localhost:8000 (PAINEL_PORTA muda a porta)
+rodar_web.bat               &rem abre em http://localhost:3012 (PAINEL_PORTA muda a porta)
 rodar_web.bat demo          &rem dados de exemplo
 ```
 
-Para outros computadores da rede: `http://<ip-do-computador>:8000`.
+Para outros computadores da rede: `http://<ip-do-computador>:3012`.
 
 **Junto com o Streamlit:** dá para rodar os dois ao mesmo tempo. Só um coletor lê o banco por pasta de dados (trava em
 `dados/coletor.lock`); o outro processo só mostra o que ele gravou. O intervalo escolhido num vale para o outro.
@@ -190,7 +190,7 @@ O que o coletor grava nunca é apagado nem diminuído por uma leitura ruim:
 
 ```
 app.py                  navegação e inicialização (coletor e histórico, uma vez por processo)
-rodar.bat / rodar_web.bat   sobe o Streamlit (8501) / a versão web (8000)
+rodar.bat / rodar_web.bat   sobe o Streamlit (8501) / a versão web (3012)
 frontend/               front React (src/) e o compilado (dist/)
 paginas/                uma página por tela
   comum.py              barra lateral, cache, tabelas e CSV

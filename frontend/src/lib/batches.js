@@ -201,7 +201,9 @@ export function montarBatches(dados, coleta = {}) {
         for (const tote of totesTarefa) {
           const bs = batchesDo(tote)
           const c = col[tote]
-          const item = { tote, tarefa: id, carrinho: t.carrinho || '', slot: (t.slots || {})[tote] || '', coletado: !!(c && c.coletado), batches: bs }
+          // Finalizado: a coleta do pick_cart diz que terminou, ou (PICK*) todas as linhas do tote já fecharam (totes_fim)
+          const fim = !!(c && c.coletado) || (t.totes_fim || []).includes(tote)
+          const item = { tote, tarefa: id, carrinho: t.carrinho || '', slot: (t.slots || {})[tote] || '', coletado: fim, batches: bs }
           if (bs.includes(b)) {
             if (!x.totes.some((z) => z.tote === tote)) x.totes.push(item)
           } else if (!x.outros.some((z) => z.tote === tote)) x.outros.push(item)

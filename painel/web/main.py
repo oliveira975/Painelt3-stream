@@ -2,7 +2,7 @@
 """Painel T3 web: API FastAPI + o front React (frontend/dist) no mesmo servidor, com o mesmo coletor e o mesmo
 banco local do Streamlit.
 
-    python -m uvicorn painel.web.main:app --port 8000      (ou rodar_web.bat)
+    python -m uvicorn painel.web.main:app --port 3012      (ou rodar_web.bat)
 """
 import os
 import threading

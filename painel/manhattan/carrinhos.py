@@ -74,11 +74,15 @@ def _resource_batch():
             tempo = tempo_desde(criacao_da_tarefa(t), 'criada', 'Desde a criação da tarefa')
         tote_batches = defaultdict(set)
         tote_batch, slots, xref = {}, {}, {}
+        # PICK*: tote finalizado = todas as linhas dele (sem as canceladas, 9000) já em 8000 -> nada mais a separar
+        tote_aberto = {}
         if vis:
             for d in ls:
                 c = s(d, 'PlannedContainerId')
                 if not c:
                     continue
+                if sv(d, 'Status') != '9000':
+                    tote_aberto[cont(c)] = tote_aberto.get(cont(c), False) or sv(d, 'Status') != '8000'
                 if c in cross:
                     xref[cross[c]] = c
                 if s(d, 'ResourceBatchId'):
@@ -96,6 +100,7 @@ def _resource_batch():
             'xref': dict(sorted(xref.items())), 'tote_batch': dict(sorted(tote_batch.items())),
             'tote_batches': {k: sorted(v) for k, v in sorted(tote_batches.items())}, 'batch_tempo': dict(sorted(batch_tempo.items())),
             'slots': dict(sorted(slots.items())), 'linhas_batch': len(com_batch),
+            'totes_fim': sorted(k for k, aberto in tote_aberto.items() if not aberto) if tid.upper().startswith('PICK') else [],
             'pecas_batch': rnd(sum(f(d, 'Quantity') for d in com_batch)), 'linhas': len(ls), 'criada_em': t.get('CreatedDateTime'),
             'atualizada_em': atual['desde'] if atual else None, 'tempo': tempo,
         })

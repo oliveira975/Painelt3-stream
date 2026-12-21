@@ -55,8 +55,9 @@ def montar_batches(dados, coleta):
                 totes = dict.fromkeys(list(t.get('containers') or []) + list((t.get('tote_batch') or {}).keys()) + list((t.get('tote_batches') or {}).keys()))
                 for tote in totes:
                     bs = batches_do(tote)
+                    # Finalizado: coleta do pick_cart, ou (PICK*) todas as linhas do tote já fecharam (totes_fim)
                     it = {'tote': tote, 'tarefa': tid, 'carrinho': t.get('carrinho') or '', 'slot': (t.get('slots') or {}).get(tote) or '',
-                          'coletado': bool((col.get(tote) or {}).get('coletado'))}
+                          'coletado': bool((col.get(tote) or {}).get('coletado')) or tote in (t.get('totes_fim') or [])}
                     alvo = x['totes'] if b in bs else x['outros']
                     if not any(z['tote'] == tote for z in alvo):
                         alvo.append(it)
@@ -126,13 +127,14 @@ def conteudo(andar, situacao, termo):
                     with st.expander(f'WRPICK ({len(wrs)})'):
                         comum.tabela([{'Tarefa': w['tarefa'], 'Tipo': w['tipo'] or '—', 'Andar': w['andar'], 'Status': CURTO.get(w['status'], w['status']),
                                        'Nova às': C.hhmm(w['depois']) if w['depois'] else '', 'Parada': f'{parada(w)} min' if parada(w) else ''} for w in wrs])
-                fim = sum(1 for c in x['totes'] if c['coletado'])
-                st.markdown(f'**Totes ({len(x["totes"])}' + (f' · {fim} terminados' if x['totes'] else '') + ')**')
-                if x['totes']:
-                    st.markdown(' '.join((f'~~{c["tote"]}~~' if c['coletado'] else f'`{(str(c["slot"]).zfill(2) + " ") if c["slot"] else ""}{c["tote"]}`')
-                                         for c in x['totes']))
+                # Tote finalizado (nada mais a separar nele) sai da tela; só fica a contagem
+                abertos = [c for c in x['totes'] if not c['coletado']]
+                fim = len(x['totes']) - len(abertos)
+                st.markdown(f'**Totes ({len(abertos)}' + (f' · {fim} finalizados fora da tela' if fim else '') + ')**')
+                if abertos:
+                    st.markdown(' '.join(f'`{(str(c["slot"]).zfill(2) + " ") if c["slot"] else ""}{c["tote"]}`' for c in abertos))
                 else:
-                    st.caption('sem tote ainda (aparece quando o carrinho é montado)')
+                    st.caption('todos os totes já finalizados' if x['totes'] else 'sem tote ainda (aparece quando o carrinho é montado)')
 
 
 def pagina():

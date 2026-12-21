@@ -1,5 +1,5 @@
 @echo off
-rem Painel T3 web (React + API) em http://localhost:8000 (ou PAINEL_PORTA). Leve para muitos acessos ao mesmo tempo.
+rem Painel T3 web (React + API) em http://localhost:3012 (ou PAINEL_PORTA). Leve para muitos acessos ao mesmo tempo.
 rem Pode rodar junto com o Streamlit (rodar.bat): só um dos dois lê o banco, o outro usa o que ele gravou.
 rem   rodar_web.bat        usa o banco do Manhattan (.env)
 rem   rodar_web.bat demo   dados de exemplo (sem o banco)
@@ -16,7 +16,7 @@ if /i "%1"=="demo" (
     exit /b 1
   )
 )
-if "%PAINEL_PORTA%"=="" set PAINEL_PORTA=8000
+if "%PAINEL_PORTA%"=="" set PAINEL_PORTA=3012
 if not exist frontend\dist\index.html (
   echo Compilando o front...
   pushd frontend
