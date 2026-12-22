@@ -68,6 +68,8 @@ def conteudo(div_filtro):
     est = comum.estado()
     f = comum.fotos()
     f['tarefas'] = est.get('tarefas') or {}
+    # As tarefas de BY ORDER (para montar) ficam só na Visão geral: aqui não entram nem no disponível nem no para montar
+    sem_by = {**f, 'para_montar_byorder': None}
     horas = comum.horas()
     janta = C.JANTA[esc]
     trabalho = [h for h in horas if h != janta]
@@ -136,7 +138,7 @@ def conteudo(div_filtro):
         if not (est.get('tarefasAtualizado') or ep.get('atualizado_em')):
             st.info('⏳ Aguardando o coletor (banco)')
         else:
-            linhas = C.disponivel_linhas(f)
+            linhas = C.disponivel_linhas(sem_by)
             tab = []
             for r in linhas:
                 linha = {'Divisão': r['div'], 'Para montar': C.fmt(r['montar'] + r['alpar']) + (f' (Alpar {C.fmt(r["alpar"])})' if r['alpar'] else ''),
@@ -152,7 +154,7 @@ def conteudo(div_filtro):
 
     tarefas_j, alpar_j, _ = C.b2b_multi_no_alpar(f['tarefas'], f.get('para_montar_alpar'), f.get('multi_b2b'))
     bloco_tarefas('B2B', [('B2B', 'B2B')], tarefas_j, 'Alpar', alpar_j, est.get('tarefasAtualizado'))
-    bloco_tarefas('E-commerce', [('B2C', 'Regular'), ('PP', 'PP')], tarefas_j, 'BYOrder', f.get('para_montar_byorder'), est.get('tarefasAtualizado'))
+    bloco_tarefas('E-commerce', [('B2C', 'Regular'), ('PP', 'PP')], tarefas_j, quando=est.get('tarefasAtualizado'))
 
     # ---------------- container size
     with st.container(border=True):
@@ -194,7 +196,7 @@ def conteudo(div_filtro):
         st.caption('Sem tela conta do minuto em que as tarefas para montar chegam a zero. Operadores: quem bipou na divisão em cada bloco de '
                    '30 min. Peças perdidas = operadores do bloco × peças/pessoa/h (Apparel 220, Footwear 160, E-commerce 120) ÷ 60 × minutos sem tela.')
         no_turno = agora_h in horas
-        disp_div = {r['div']: r['total'] for r in C.disponivel_linhas(f)}
+        disp_div = {r['div']: r['total'] for r in C.disponivel_linhas(sem_by)}
         tm = C.tarefas_montar(f['tarefas'])
         for c, d in zip(st.columns(len(divs)), divs):
             stl = C.sem_tela(d, est.get('laborHora') or {}, est.get('meiaHora') or {}, producao.get(d) or {}, horas,

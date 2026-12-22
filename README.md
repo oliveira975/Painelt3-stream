@@ -15,7 +15,6 @@ os resource batches, a consolidação no putwall, as prioridades e buscas no ban
 ## Sumário
 
 - [Como rodar](#como-rodar)
-- [Versão web (React), para muitos acessos](#versão-web-react-para-muitos-acessos)
 - [Configuração (.env)](#configuração-env)
 - [Telas](#telas)
 - [Usando o painel](#usando-o-painel)
@@ -58,32 +57,6 @@ PAINEL_DEMO=1 PAINEL_DADOS=dados_demo python -m streamlit run app.py --server.po
 ```
 
 Para acessar de outros computadores ou celulares da rede, abra `http://<ip-do-computador>:8501`.
-
-## Versão web (React), para muitos acessos
-
-Além do Streamlit, o painel tem uma versão web: o front em **React** (port do site-v2) e uma API em **FastAPI** que lê o
-mesmo banco local e usa o mesmo coletor. Ela é a indicada quando várias pessoas olham ao mesmo tempo:
-
-- **Leve para o servidor:** o navegador desenha as telas; o servidor só entrega o JSON que o coletor já calculou.
-  No Streamlit, cada pessoa conectada roda o script das telas no servidor a cada 30 s.
-- **Cache de 5 s:** o turno e as fotos que todos pedem são montados uma vez a cada 5 s e reaproveitados. Em teste com
-  10 pessoas ao mesmo tempo, as respostas saíram em ~10 ms. Qualquer gravação limpa o cache na hora.
-- **Mesmo peso no banco:** o Manhattan é lido só pelo coletor, no intervalo escolhido (1, 5 ou 10 min), não importa
-  quantas pessoas estejam olhando.
-
-```bat
-pip install -r requirements.txt
-rodar_web.bat               &rem abre em http://localhost:3012 (PAINEL_PORTA muda a porta)
-rodar_web.bat demo          &rem dados de exemplo
-```
-
-Para outros computadores da rede: `http://<ip-do-computador>:3012`.
-
-**Junto com o Streamlit:** dá para rodar os dois ao mesmo tempo. Só um coletor lê o banco por pasta de dados (trava em
-`dados/coletor.lock`); o outro processo só mostra o que ele gravou. O intervalo escolhido num vale para o outro.
-
-**Front:** o `frontend/dist` (já compilado) vai no repositório, então não precisa do Node para rodar. Para mudar o
-front: `cd frontend`, `npm install`, `npm run dev` (com proxy para a API) e `npm run build`.
 
 ## Configuração (.env)
 
@@ -190,8 +163,7 @@ O que o coletor grava nunca é apagado nem diminuído por uma leitura ruim:
 
 ```
 app.py                  navegação e inicialização (coletor e histórico, uma vez por processo)
-rodar.bat / rodar_web.bat   sobe o Streamlit (8501) / a versão web (3012)
-frontend/               front React (src/) e o compilado (dist/)
+rodar.bat / rodar_demo.bat  sobe o Streamlit (8501) / o modo demo (8502)
 paginas/                uma página por tela
   comum.py              barra lateral, cache, tabelas e CSV
 painel/
@@ -206,8 +178,6 @@ painel/
   calculos.py           contas das telas (meta ajustada, disponível, sem tela, carrinhos…)
   servico.py            leitura e gravação das telas
   intervalo.py          intervalo do coletor (1, 5 ou 10 min)
-  web/main.py           servidor da versão web: API, front, cache de 5 s
-  web/api.py            as rotas /api/* (mesmos contratos do site-v2)
   turno.py              janelas dos turnos
   demo/                 gerador dos dados de exemplo
 static/
