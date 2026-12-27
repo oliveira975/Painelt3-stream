@@ -1,0 +1,157 @@
+{#- Desenha os blocos de web/blocos.py. bl(b) chama a si mesmo para os blocos de dentro (seção, colunas, detalhes). -#}
+{% macro info(texto) -%}
+  {% if texto %}<span class="info" tabindex="0" title="{{ texto }}">{{ icone('info', 15) }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro campo(c) -%}
+  {% if c.tipo == 'hidden' %}
+    <input type="hidden" name="{{ c.nome }}" value="{{ c.valor }}">
+  {% elif c.tipo == 'radio' %}
+    <div class="campo">
+      {% if c.rotulo %}<span class="campo-rot">{{ c.rotulo }}</span>{% endif %}
+      <div class="seg">
+        {% for v, r in c.opcoes %}<label><input type="radio" name="{{ c.nome }}" value="{{ v }}" {% if v|string == c.valor|string %}checked{% endif %}><span>{{ r }}</span></label>{% endfor %}
+      </div>
+    </div>
+  {% elif c.tipo == 'checks' %}
+    <div class="campo">
+      {% if c.rotulo %}<span class="campo-rot">{{ c.rotulo }}</span>{% endif %}
+      <div class="checks">
+        {% for v, r in c.opcoes %}<label><input type="checkbox" name="{{ c.nome }}" value="{{ v }}" {% if v in (c.valor or []) %}checked{% endif %}><span>{{ r }}</span></label>{% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <label class="campo {{ 'campo-largo' if c.tipo in ('textarea', 'search') or c.largo }}">
+      {% if c.rotulo %}<span class="campo-rot">{{ c.rotulo }}{{ info(c.dica) }}</span>{% endif %}
+      {% if c.tipo == 'textarea' %}
+        <textarea name="{{ c.nome }}" rows="{{ c.linhas or 6 }}" placeholder="{{ c.placeholder or '' }}">{{ c.valor }}</textarea>
+      {% elif c.tipo == 'select' %}
+        <select name="{{ c.nome }}">
+          {% for v, r in c.opcoes %}<option value="{{ v }}" {% if v|string == c.valor|string %}selected{% endif %}>{{ r }}</option>{% endfor %}
+        </select>
+      {% elif c.tipo == 'file' %}
+        <input type="file" name="{{ c.nome }}" accept="{{ c.aceita or '' }}">
+      {% else %}
+        <input type="{{ 'text' if c.tipo == 'search' else c.tipo }}" name="{{ c.nome }}" value="{{ c.valor }}" placeholder="{{ c.placeholder or '' }}"
+          {% if c.min is defined and c.min is not none %}min="{{ c.min }}"{% endif %} {% if c.max is defined and c.max is not none %}max="{{ c.max }}"{% endif %}
+          {% if c.passo %}step="{{ c.passo }}"{% endif %} {% if c.obrigatorio %}required{% endif %} autocomplete="off">
+      {% endif %}
+    </label>
+  {% endif %}
+{%- endmacro %}
+
+{% macro bl(b) -%}
+{% if b.t == 'kpis' %}
+  <div class="kpis-n">
+    {% for k in b.itens %}
+      <div class="painel kpi-n {{ 'tom-' ~ k.tom if k.tom }}">
+        <span class="kpi-n-rot">{{ k.rot }}{{ info(k.dica) }}</span>
+        <b class="kpi-n-valor">{{ k.valor }}</b>
+        {% if k.sub %}<span class="kpi-n-sub">{{ k.sub|md }}</span>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+{% elif b.t == 'cards' %}
+  <div class="grade" style="--larg: {{ b.larg }}px">
+    {% for c in b.itens %}
+      <div class="painel cartao {{ 'tom-' ~ c.tom if c.tom }}">
+        <div class="cartao-topo"><span class="cartao-tit">{{ c.titulo|md }}</span>{{ info(c.dica) }}{% if c.extra %}<span class="cartao-extra">{{ c.extra|md }}</span>{% endif %}</div>
+        {% if c.valor != '' %}<b class="cartao-valor">{{ c.valor }}</b>{% endif %}
+        {% if c.sub %}<span class="cartao-sub">{{ c.sub|md }}</span>{% endif %}
+        {% for l in c.linhas %}<span class="cartao-linha">{{ l|md }}</span>{% endfor %}
+        {% if c.chips %}<div class="totes">{% for x in c.chips %}<span class="tote {{ 'tom-' ~ x.tom if x.tom }}" title="{{ x.dica }}">{{ x.texto }}</span>{% endfor %}</div>{% endif %}
+        {% for x in c.blocos %}{{ bl(x) }}{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+
+{% elif b.t == 'tabela' %}
+  <div class="bloco-tabela">
+    {% if b.titulo or (b.csv and b.linhas) %}
+      <div class="tabela-topo">
+        {% if b.titulo %}<span class="tabela-tit">{{ b.titulo|md }}</span>{% endif %}
+        {% if b.csv and b.linhas %}<button type="button" class="link" data-csv="{{ b.csv }}">Exportar CSV</button>{% endif %}
+      </div>
+    {% endif %}
+    {% if not b.linhas %}
+      <p class="vazio">{{ b.vazio }}</p>
+    {% else %}
+      <div class="rola" {% if b.altura %}style="max-height: {{ b.altura }}px"{% endif %}>
+        <table class="tabela {{ 'compacta' if b.compacta }}">
+          <thead><tr>{% for c in b.colunas %}<th class="{{ 'n' if b.num[loop.index0] }}">{{ c }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for r in b.linhas %}
+              <tr class="{{ 'linha-' ~ r.tom if r.tom }}">
+                {% for x in r.cels %}<td class="{{ 'n' if b.num[loop.index0] }} {{ 'tom-' ~ x.tom if x.tom }} {{ 'forte' if x.forte }}" {% if x.dica %}title="{{ x.dica }}"{% endif %}>{% if x.mono %}<code>{{ x.v }}</code>{% else %}{{ x.v }}{% endif %}</td>{% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+
+{% elif b.t == 'secao' %}
+  <section class="painel secao" {% if b.id %}id="{{ b.id }}"{% endif %}>
+    {% if b.titulo %}
+      <div class="painel-topo"><h2>{{ b.titulo|md }}</h2>{{ info(b.dica) }}{% if b.hora %}<span class="painel-hora">{{ b.hora }}</span>{% endif %}</div>
+    {% endif %}
+    {% if b.sub %}<p class="secao-sub">{{ b.sub|md }}</p>{% endif %}
+    <div class="pilha">{% for x in b.blocos %}{{ bl(x) }}{% endfor %}</div>
+  </section>
+
+{% elif b.t == 'colunas' %}
+  <div class="colunas" style="--n: {{ b.itens|length }}{% if b.larg %}; --larg: {{ b.larg }}px{% endif %}">
+    {% for l in b.itens %}<div class="pilha">{% for x in l %}{{ bl(x) }}{% endfor %}</div>{% endfor %}
+  </div>
+
+{% elif b.t == 'detalhes' %}
+  <details class="detalhes" data-id="{{ b.id }}">
+    <summary>{{ b.resumo|md }}</summary>
+    <div class="pilha">{% for x in b.blocos %}{{ bl(x) }}{% endfor %}</div>
+  </details>
+
+{% elif b.t == 'aviso' %}
+  <div class="faixa faixa-{{ b.tom }}">{{ b.texto|md }}</div>
+
+{% elif b.t == 'nota' %}
+  <p class="nota">{{ b.texto|md }}</p>
+
+{% elif b.t == 'titulo' %}
+  <div class="bloco-titulo"><h2>{{ b.texto|md }}</h2>{% if b.sub %}<span class="mudo">{{ b.sub|md }}</span>{% endif %}</div>
+
+{% elif b.t == 'chips' %}
+  <div class="totes">{% for x in b.itens %}<span class="tote {{ 'tom-' ~ x.tom if x.tom }} {{ '' if x.mono else 'tote-txt' }}" title="{{ x.dica }}">{{ x.texto }}</span>{% endfor %}</div>
+
+{% elif b.t == 'lista' %}
+  <ul class="itens">
+    {% for i in b.itens %}
+      <li class="{{ 'tom-' ~ i.tom if i.tom }}">
+        {% if i.icone %}<span class="itens-ic">{{ icone(i.icone, 18) }}</span>{% endif %}
+        <div><b>{{ i.titulo|md }}</b>{% if i.tag %} <span class="tag">{{ i.tag }}</span>{% endif %}{% if i.texto %}<p>{{ i.texto|md }}</p>{% endif %}</div>
+      </li>
+    {% endfor %}
+  </ul>
+
+{% elif b.t == 'codigo' %}
+  <div class="copiar"><code>{{ b.texto }}</code><button type="button" class="link" data-copiar>Copiar</button></div>
+
+{% elif b.t == 'html' %}
+  {{ b.html }}
+
+{% elif b.t == 'progresso' %}
+  <div class="progresso">{% if b.texto %}<span>{{ b.texto|md }}</span>{% endif %}<div class="trilho"><span style="width: {{ b.pct }}%"></span></div></div>
+
+{% elif b.t == 'form' %}
+  <form class="formulario {{ 'em-linha' if b.linha }}" method="{{ b.metodo }}" {% if b.acao %}action="{{ b.acao }}"{% endif %}
+        {% if b.arquivo %}enctype="multipart/form-data"{% endif %} {% if b.metodo == 'post' %}data-envia{% endif %}>
+    {% for c in b.campos %}{{ campo(c) }}{% endfor %}
+    <div class="form-botoes">
+      {% for v, r, prim in b.botoes %}
+        <button class="{{ 'botao' if prim else 'botao botao-sec' }}" type="submit" {% if v %}name="botao" value="{{ v }}"{% endif %}>{{ r }}</button>
+      {% endfor %}
+    </div>
+  </form>
+{% endif %}
+{%- endmacro %}

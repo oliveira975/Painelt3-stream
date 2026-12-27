@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ tela }}{% endblock %}
+{% block h1 %}{{ tela }}{% endblock %}
+{% block conteudo %}
+<div class="painel em-breve">
+  <span class="em-breve-ic">{{ icone('relogio', 22) }}</span>
+  <h2>Esta tela ainda não foi passada para cá</h2>
+  <p class="mudo">Por enquanto, {{ tela }} continua no Painel em Streamlit. Ela vai aparecer aqui assim que for migrada.</p>
+  <a class="botao botao-sec" href="{{ streamlit }}/{{ url_st }}" target="_blank" rel="noopener">{{ icone('externo', 16) }}<span>Abrir no Streamlit</span></a>
+  <p class="mudo pequeno">O Streamlit precisa estar rodando (rodar.bat, porta 8501).</p>
+</div>
+{% endblock %}

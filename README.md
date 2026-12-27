@@ -1,6 +1,6 @@
 # Painel T3 · Streamlit
 
-Painel de acompanhamento dos turnos do mezanino (T1, T2 e T3), feito em [Streamlit](https://streamlit.io).
+Painel de acompanhamento dos turnos do mezanino (T1, T2, T3 e Marshall), feito em [Streamlit](https://streamlit.io).
 Mostra a produção por hora e por divisão contra a meta, o que está disponível para montar, o Top 10, os pick carts,
 os resource batches, a consolidação no putwall, as prioridades e buscas no banco do Manhattan.
 
@@ -15,6 +15,7 @@ os resource batches, a consolidação no putwall, as prioridades e buscas no ban
 ## Sumário
 
 - [Como rodar](#como-rodar)
+- [Versão web (FastAPI)](#versão-web-fastapi)
 - [Configuração (.env)](#configuração-env)
 - [Telas](#telas)
 - [Usando o painel](#usando-o-painel)
@@ -58,6 +59,30 @@ PAINEL_DEMO=1 PAINEL_DADOS=dados_demo python -m streamlit run app.py --server.po
 
 Para acessar de outros computadores ou celulares da rede, abra `http://<ip-do-computador>:8501`.
 
+## Versão web (FastAPI)
+
+Além do Streamlit, o painel tem uma versão web leve, com o tema nas cores da DHL. As páginas são montadas no servidor
+(FastAPI + Jinja2) e o navegador relê só o miolo de cada tela a cada 30 s. **Não precisa de Node nem de npm**, só Python.
+
+- **Leve com muita gente olhando:** o estado do turno e as fotos são lidos do banco local no máximo uma vez a cada 5 s
+  e reaproveitados para todos. O Manhattan continua sendo lido só pelo coletor.
+- **Mesmas contas do Streamlit:** as regras de cada tela ficam em `painel/` (`calculos.py`, `visao.py`, `batchs.py`, `pickcart.py`, `notificacoes.py`, `prioridades.py`, `analise.py` e outras), e as duas versões usam os mesmos arquivos.
+- **Todas as telas estão na web.** Cada tela é uma função curta em `web/paginas/`, que monta blocos (cartões, tabelas com exportação em CSV, avisos e formulários) desenhados por `web/templates/_blocos.html`.
+- **Logo:** coloque o arquivo da logo em `web/static/logo.svg` (ou `logo.png`) e ela aparece no topo.
+- **Menu lateral recolhível:** o botão « no topo do menu deixa só os ícones (» expande de novo); o navegador lembra a
+  escolha. No celular o menu abre pelo ☰.
+- **Mesmos quadros nas duas versões:** o Pick cart, o Resource batch, o cartaz de Produtividade e a barra
+  Disponível × falta são HTML gerado em `painel/` (`cartoes_html.py`, `produtividade_html.py`, `disponivel_html.py`).
+
+```bat
+pip install -r requirements.txt
+rodar_web.bat               &rem abre em http://localhost:3012 (PAINEL_PORTA muda a porta)
+rodar_web_demo.bat          &rem dados de exemplo, em http://localhost:3013
+```
+
+Para outros computadores da rede: `http://<ip-do-computador>:3012`. Dá para rodar junto com o Streamlit: só um
+coletor lê o banco por pasta de dados (trava em `dados/coletor.lock`).
+
 ## Configuração (.env)
 
 Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git.
@@ -78,13 +103,13 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 
 | Grupo | Tela | O que mostra |
 |---|---|---|
-| Painel | Visão geral | Produção do turno por divisão e por hora, meta, disponível × falta para a meta, carrinhos por andar. |
+| Painel | Visão geral | Produção do turno por divisão e por hora, meta, disponível × falta para a meta (barra que enche até a meta, com a frase "dá / não dá para bater a meta"), carrinhos por andar. |
 | | Notificações | Situações que pedem ação agora (tarefas paradas, carrinhos antigos, sem tela…). |
 | Análise | Ranking Top 10 | Cartaz do Top 10 por divisão, pronto para imprimir. |
 | | Análise | Ritmo do turno contra a meta, hora a hora. |
-| | Produtividade | Peças por operador em cada hora, com as cores das faixas de produtividade. |
+| | Produtividade | Cartaz hora a hora por divisão: peças no turno, pickers, média H/h, melhor hora, medalhas e o símbolo da faixa de cada hora. |
 | | Pickers por andar | Quem está bipando em cada andar. |
-| | Prioridades | Lista de tarefas colada, conferida no banco a cada 3 min. |
+| | Prioridades | Lista de tarefas colada, conferida no banco a cada 3 min. Montada a WRPICK, segue a oLPN até a PICK: mostra a PICK, o pick cart number, o usuário e o status da PICK. |
 | Ferramentas | Container, Multinível, Endereços, Caixas | Buscas no banco, carrinhos multinível, ocorrências de endereço com foto, estoque de caixas. |
 | Monitoramento | Liberadas E-com, Pick cart, BY ORDER, Persona, B2B Assigned | Tarefas liberadas e carrinhos montados, com cada slot e seu planned container. |
 | Putwall | Resource batch, Batchs, Consolidação, WRPICK Ready, Rastreio de tote | Batches abertos, totes de cada batch, WRPICK paradas em Ready, onde está cada tote. |
@@ -98,7 +123,8 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 ## Usando o painel
 
 **Barra lateral**
-- **Turno:** *Automático* segue o relógio. Também dá para escolher T1, T2 ou T3 para ver o último turno deles.
+- **Turno:** *Automático* segue o relógio. Também dá para escolher T1, T2, T3 ou Marshall para ver o último turno deles
+  (o Marshall só aparece escolhendo).
 - **Coletor:** mostra quando o banco foi lido pela última vez, ou o erro da leitura.
 - **Ler o banco a cada:** 1, 5 ou 10 min. É o intervalo do coletor, vale para todos e fica gravado. Intervalo maior
   pesa menos no banco; a tela continua se redesenhando a cada 30 s com o que já foi lido.
@@ -113,23 +139,46 @@ As tabelas largas, como a do Pick cart com até 9 slots, rolam para o lado com a
 
 <img src="docs/celular.png" alt="Pick cart no celular" width="260">
 
-**Pick cart:** cada slot do carrinho tem a sua coluna (Slot 01 a 09), com o tote ou cross reference inteiro.
-- `*` marca slot repetido, ausente ou fora do carrinho no banco; o tote vai para o próximo slot livre.
-- `✓` marca tote já coletado.
-- `⚠` marca planned container fora do padrão.
+**Pick cart e Resource batch:** os totes aparecem dois por linha (slot | tote), com o pick cart em vermelho e o
+status e o tempo coloridos.
+- Tote em amarelo; cross reference com contorno amarelo tracejado.
+- Slot sublinhado em amarelo: slot extra (repetido, ausente ou fora do carrinho no banco; o tote vai para o próximo slot livre).
+- `✓` / riscado: tote já coletado.
+- `⚠` em vermelho: planned container fora do padrão.
+- A tabela com uma coluna por slot (Slot 01 a 09) continua para exportar em CSV.
+
+**Prioridades:** cole a tabela Status / Task / Source location do Manhattan, ou só as WRPICK separadas por vírgula.
+A WRPICK aberta é conferida a cada 3 min. Depois de montada (Completed), ela continua sendo seguida pela oLPN até a
+PICK, até todas as PICK terminarem (ou 12 h depois de montada). As colunas PICK, Pick cart, Usuário e Status PICK
+passam a mostrar a PICK; a busca acha também pela oLPN.
 
 **Exportar:** as tabelas têm o botão *Exportar CSV (Excel)*.
 
 ## Turnos
 
-| Turno | Horas dos dados | Troca de tela |
+Escala 5x2:
+
+| Turno | Horas dos dados | Troca de tela (Automático) |
 |---|---|---|
 | T1 | 06:00 – 14:59:59 | 06:08 |
 | T2 | 15:00 – 21:59:59 | 15:08 |
-| T3 | 22:00 – 05:59:59 | 22:08 |
+| T3 | 21:36 – 05:59:59 | 22:08 |
+| Marshall | 19:00 – 05:59:59 | só escolhendo |
 
-Os 8 minutos de folga valem só para a troca de tela. Os dados de cada turno são exatamente as horas dele, então
-a hora 22 é sempre do T3. O Manhattan grava em UTC; o painel mostra no horário local (UTC-3).
+Do T2 em diante, a peça conta para o turno **da pessoa**, e o turno sai da primeira coleta dela desde as 15h:
+
+| 1ª coleta | É do | Conta para |
+|---|---|---|
+| antes das 19:00 | T2 | meta do T2 até 21:59:59 |
+| 19:00 – 21:35 | Marshall | meta do T2 até 21:59:59; meta do T3 a partir das 22:00; e o turno Marshall (19h–06h) |
+| a partir das 21:36 | T3 | meta do T3 desde 21:36 |
+
+A partir das 22:00 toda peça conta para o T3. O T3 tem as horas 21 a 05 (a hora 21 cobra 40% por padrão, só tem
+24 min). O Marshall tem meta, Top 10, produtividade e hora a hora próprios; a janta dele fica à 00h, como a do T3
+(mude em Configurar › Meta do turno). A regra está em `painel/turno.py` (`CLASSES`, `conta_no_turno`).
+
+Os 8 minutos de folga valem só para a troca de tela. O Manhattan grava em UTC; o painel mostra no horário local
+(UTC-3). BY ORDER, Bulk e Persona (E-commerce) contam o T3 a partir das 22:00, sem separar por pessoa.
 
 ## Meta
 
@@ -164,6 +213,9 @@ O que o coletor grava nunca é apagado nem diminuído por uma leitura ruim:
 ```
 app.py                  navegação e inicialização (coletor e histórico, uma vez por processo)
 rodar.bat / rodar_demo.bat  sobe o Streamlit (8501) / o modo demo (8502)
+rodar_web.bat               sobe a versão web (3012; demo em 3013)
+web/                    versão web: main.py (rotas), telas.py (Visão geral, Batchs), paginas/ (as outras telas),
+                        blocos.py + templates/_blocos.html (peças das telas), svg.py (gráficos), static/ (tema, app.js)
 paginas/                uma página por tela
   comum.py              barra lateral, cache, tabelas e CSV
 painel/
@@ -175,10 +227,15 @@ painel/
   servicos/coletor.py   lê o banco e grava o SQLite (mescla, máximo, trava)
   servicos/ciclos.py    histórico das WRPICK e das tarefas em batch
   servicos/estado.py    monta o estado do turno a partir do SQLite
+  visao.py, batchs.py   contas da Visão geral e da Batchs (Streamlit e web)
+  prioridades.py        lista de prioridades e o rastreio WRPICK -> oLPN -> PICK -> pick cart
+  cartoes_html.py       quadros do Pick cart e do Resource batch (totes e cross reference)
+  produtividade_html.py cartaz da Produtividade
+  disponivel_html.py    barra Disponível × falta para a meta
   calculos.py           contas das telas (meta ajustada, disponível, sem tela, carrinhos…)
   servico.py            leitura e gravação das telas
   intervalo.py          intervalo do coletor (1, 5 ou 10 min)
-  turno.py              janelas dos turnos
+  turno.py              janelas dos turnos e a regra de quem é T2, Marshall ou T3
   demo/                 gerador dos dados de exemplo
 static/
   cartaz.html           cartaz do Ranking Top 10

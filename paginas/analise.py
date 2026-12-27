@@ -6,9 +6,10 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from painel import analise as A
 from painel import calculos as C
 from painel.manhattan.consultas import agora_local
-from painel.turno import ESCALAS
+from painel.turno import ESCALAS, rotulo_horario
 
 from . import comum
 
@@ -83,26 +84,7 @@ def conteudo(div_filtro):
     metas = {d: C.num((est.get('meta') or {}).get(d)) for d in C.DIVS}
 
     # ---------------- cards por divisão
-    live = {}
-    for d in divs:
-        hd = {h: C.num((producao.get(d) or {}).get(h)) for h in horas}
-        meta = metas[d]
-        produzido = sum(hd.values())
-        fechadas = [h for h in trabalho if fechada(h)]
-        abertas = [h for h in trabalho if not fechada(h)]
-        ritmo = sum(hd[h] for h in fechadas) / len(fechadas) if fechadas else None
-        proj = None
-        if ritmo is not None:
-            proj = sum(hd[h] if fechada(h) or h == janta else max(hd[h], ritmo) for h in horas)
-        aj = C.meta_ajustada(hd, meta, peso, agora_h)
-        base = C.meta_base(meta, peso)
-        atual = aj.get(abertas[0]) if abertas else None
-        base_atual = base.get(abertas[0]) if abertas else None
-        hit = len([h for h in fechadas if hd[h] >= aj.get(h, 0)]) if meta > 0 else None
-        ops, slot = C.operadores_agora(est.get('meiaHora') or {}, d, agora)
-        live[d] = dict(hd=hd, meta=meta, produzido=produzido, falta=max(meta - produzido, 0), ritmo=ritmo, proj=proj,
-                       proj_pct=proj / meta * 100 if meta > 0 and proj is not None else None, aj=aj, atual=atual, base_atual=base_atual,
-                       hit=hit, fechadas=len(fechadas), ops=ops, slot=slot)
+    live = A.ao_vivo(esc, est, producao, horas, peso, divs, agora)
 
     x = f.get('extras_ecom') if (f.get('extras_ecom') or {}).get('data_turno') == est.get('turno') else None
     for c, d in zip(st.columns(len(divs)), divs):
@@ -301,5 +283,5 @@ def pagina():
     e = ESCALAS[esc]
     st.title('Análise')
     div = st.segmented_control('Divisão', ['Todas'] + C.DIVS, default='Todas', key='analise_div') or 'Todas'
-    st.caption(f'Turno atual · {esc} ({e["horas"][0]}h–{e["fim"]:02d}h)')
+    st.caption(f'Turno atual · {e["nome"]} ({rotulo_horario(esc)})')
     conteudo(div)

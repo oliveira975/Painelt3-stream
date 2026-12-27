@@ -18,7 +18,7 @@ def inicio_turno(esc):
     """Começo do turno em horário local (datetime)."""
     e = ESCALAS[esc]
     a = agora_local()
-    ini = a.replace(hour=e['inicio'], minute=0, second=0, microsecond=0)
+    ini = a.replace(hour=e['inicio'], minute=e.get('ini_min', 0), second=0, microsecond=0)
     return ini if a >= ini else ini - timedelta(days=1)
 
 

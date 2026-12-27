@@ -8,7 +8,7 @@ from collections import OrderedDict, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import and_, exists, select
+from sqlalchemy import and_, exists, func, select
 
 from .. import config
 from ..db import ler_manhattan
@@ -38,21 +38,83 @@ def turno_t3(dia=None):
     return turno_janela(22, 6, dia, folga=8)
 
 
-def turno_janela(ini_h, fim_h, dia=None, folga=0):
-    """(início, fim) do turno que começa às ini_h e acaba às fim_h (passando ou não da meia-noite).
+def turno_janela(ini_h, fim_h, dia=None, folga=0, ini_m=0):
+    """(início, fim) do turno que começa às ini_h:ini_m e acaba às fim_h (passando ou não da meia-noite).
     dia = dia em que começou; sem dia, o turno atual (ou o último, fora do horário). folga: minutos depois do fim."""
     if dia is None:
         agora = agora_local()
-        dia = agora.date() if agora.hour >= ini_h else (agora - timedelta(days=1)).date()
+        dia = agora.date() if agora.hour * 60 + agora.minute >= ini_h * 60 + ini_m else (agora - timedelta(days=1)).date()
     fim_dia = dia + timedelta(days=1) if fim_h <= ini_h else dia
-    return _hora(dia, ini_h), _hora(fim_dia, fim_h, folga)
+    return _hora(dia, ini_h, ini_m), _hora(fim_dia, fim_h, folga)
 
 
-def janela_dados(ini_h, fim_h, dia=None):
+def janela_dados(ini_h, fim_h, dia=None, ini_m=0):
     """O período que conta para o turno, sem a folga da troca de tela: T1 06:00–14:59:59, T2 15:00–21:59:59,
-    T3 22:00–05:59:59. O fim fica um microssegundo antes da hora cheia, para a hora do próximo turno não entrar."""
-    inicio, fim = turno_janela(ini_h, fim_h, dia)
+    T3 21:36–05:59:59, Marshall 19:00–05:59:59. O fim fica um microssegundo antes da hora cheia, para a hora do
+    próximo turno não entrar."""
+    inicio, fim = turno_janela(ini_h, fim_h, dia, ini_m=ini_m)
     return inicio, fim - timedelta(microseconds=1)
+
+
+# ------------------------------------------------------------------ quem é de qual turno (escala 5x2)
+
+_classes = {}   # dia -> (quando leu, {operador: turno})
+
+
+def classes_operadores(dia):
+    """{operador: 'T2' | 'MARSHALL' | 'T3'} pela primeira coleta da pessoa desde as 15h do dia (regra em painel/turno.py).
+    Uma consulta só (o menor horário de cada operador), guardada por CACHE_S."""
+    from ..turno import CLASSE_DESDE, classe_do_minuto
+    lido = _classes.get(dia)
+    if lido and time.time() - lido[0] < config.CACHE_S:
+        return lido[1]
+    base = datetime.combine(dia, datetime.min.time())
+    de = base + timedelta(minutes=CLASSE_DESDE)
+    ate = min(base + timedelta(days=1, hours=6), agora_local())
+    primeira = {}
+    if de < ate:
+        stmt = (select(Activity.UserId, func.min(Activity.ActivityDateTime))
+                .where(Activity.OrgId == config.ORG, Activity.TransactionId.in_(TRANSACOES_PRODUCAO), Activity.Quantity > 0,
+                       Activity.UserId.is_not(None), Activity.UserId != '',
+                       Activity.ActivityDateTime >= de + timedelta(hours=3), Activity.ActivityDateTime <= ate + timedelta(hours=3))
+                .group_by(Activity.UserId))
+        with ler_manhattan() as sess:
+            for user, quando in sess.execute(stmt):
+                u = chave_usuario(user)
+                q = _como_data(quando)
+                if u and q is not None:
+                    q -= timedelta(hours=3)
+                    primeira[u] = min(primeira.get(u, q), q)
+    out = {u: classe_do_minuto(int((q - base).total_seconds() // 60)) for u, q in primeira.items()}
+    _classes[dia] = (time.time(), out)
+    for k in sorted(_classes)[:-4]:
+        _classes.pop(k, None)
+    return out
+
+
+def _como_data(v):
+    if v is None or isinstance(v, datetime):
+        return v
+    try:
+        return datetime.strptime(str(v)[:19].replace('T', ' '), '%Y-%m-%d %H:%M:%S')
+    except ValueError:
+        return None
+
+
+def filtro_turno(esc, inicio):
+    """fn(operador, quando_local) -> a peça conta para o turno? None quando o turno não separa por pessoa (T1)."""
+    from ..turno import classe_do_minuto, conta_no_turno
+    if esc not in ('T2', 'T3', 'MARSHALL'):
+        return None
+    dia = inicio.date()
+    base = datetime.combine(dia, datetime.min.time())
+    classes = classes_operadores(dia)
+
+    def conta(user, quando):
+        m = int((quando - base).total_seconds() // 60)
+        classe = classes.get(chave_usuario(user)) or classe_do_minuto(m)   # sem a primeira coleta: pelo próprio bip
+        return conta_no_turno(esc, classe, m)
+    return conta
 
 
 def horas_entre(inicio, fim):
@@ -196,13 +258,17 @@ def ranking_t3(dia=None):
     return ranking_registros(picks_do_turno(inicio, fim), inicio, fim)
 
 
-def ranking_turno(ini_h, fim_h, dia=None):
-    """Ranking do turno T1/T2/T3 pela regra do Dashboard Produção: a janela fixa do turno, e as peças de cada
+def ranking_turno(ini_h, fim_h, dia=None, ini_m=0, esc=None):
+    """Ranking do turno T1/T2/T3/Marshall pela regra do Dashboard Produção: a janela fixa do turno, e as peças de cada
     operador hora a hora vêm da regra do Top 10 (operador_hora), não dos bipes de Pick.
-    Os bipes de Pick seguem para a meia hora, o último bip e o andar."""
-    inicio, fim = janela_dados(ini_h, fim_h, dia)
-    v = ranking_registros(picks_do_turno(inicio, fim), inicio, fim)
-    oh = operador_hora(inicio, min(fim, agora_local()))
+    Os bipes de Pick seguem para a meia hora, o último bip e o andar. Com esc, só entra quem é do turno (filtro_turno)."""
+    inicio, fim = janela_dados(ini_h, fim_h, dia, ini_m)
+    conta = filtro_turno(esc, inicio)
+    regs = picks_do_turno(inicio, fim)
+    if conta:
+        regs = [r for r in regs if conta(r.user, r.hora)]
+    v = ranking_registros(regs, inicio, fim)
+    oh = operador_hora(inicio, min(fim, agora_local()), conta)
     horas = v['horas']
     for d in DIVISOES:
         x = v['divisoes'][d]
@@ -248,12 +314,13 @@ def _divisao_producao(transacao, merch, order_type, bulk):
     return None
 
 
-def producao_hora(inicio, fim):
-    """{divisão: {hora: peças}} entre início e fim (horário local), na regra da QUERY_HOURLY do Dashboard Produção."""
+def producao_hora(inicio, fim, conta=None):
+    """{divisão: {hora: peças}} entre início e fim (horário local), na regra da QUERY_HOURLY do Dashboard Produção.
+    conta: filtro_turno (só as peças de quem é do turno)."""
     bulk = exists().where(and_(Task.TaskId == Activity.TaskId, OrderPlanRunStrategy.OrderPlanningRunId == Task.GenerationNumberId,
                                OrderPlanRunStrategy.PlanningStrategyId.like('%Bulk%')))
     stmt = (select(Activity.TransactionId, Activity.ActivityDateTime, Activity.Quantity, Item.MerchandizingType, Order.OrderType,
-                   bulk.label('bulk'))
+                   bulk.label('bulk'), Activity.UserId)
             .select_from(Activity)
             .outerjoin(Item, and_(Item.ItemId == Activity.ItemId, Item.ProfileId == PERFIL_ITEM))
             .outerjoin(Order, Order.OrderId == Activity.OrderId)
@@ -262,10 +329,14 @@ def producao_hora(inicio, fim):
                    Activity.ActivityDateTime <= fim + timedelta(hours=3)))
     out = defaultdict(lambda: defaultdict(float))
     with ler_manhattan() as sess:
-        for tr, quando, q, merch, otype, b in sess.execute(stmt):
+        for tr, quando, q, merch, otype, b, user in sess.execute(stmt):
             div = _divisao_producao(tr, merch, otype, b)
+            quando = _como_data(quando)
             if div and quando:
-                out[div][f'{(quando - timedelta(hours=3)).hour:02d}'] += float(q or 0)
+                local = quando - timedelta(hours=3)
+                if conta and not conta(user, local):
+                    continue
+                out[div][f'{local.hour:02d}'] += float(q or 0)
     return {d: {h: int(v) for h, v in sorted(hs.items())} for d, hs in out.items()}
 
 
@@ -274,7 +345,7 @@ def producao_hora(inicio, fim):
 TRANSACOES_TOP10 = [t for t in TRANSACOES_PRODUCAO if t != 'Adidas_Full_Case_B2B']
 
 
-def operador_hora(inicio, fim):
+def operador_hora(inicio, fim, conta=None):
     """{divisão: {operador: {hora: peças}}} entre início e fim (horário local), na regra da QUERY_TOP10 do
     Dashboard Produção (mesmas transações, divisão pelo tipo do item e do pedido, operador = USER_ID antes do @,
     em minúsculas), mas agrupada por operador e hora em vez do total do turno. Full Case fica de fora."""
@@ -291,8 +362,12 @@ def operador_hora(inicio, fim):
         for user, tr, quando, q, merch, otype in sess.execute(stmt):
             div = _divisao_producao(tr, merch, otype, False)
             u = chave_usuario(user)
+            quando = _como_data(quando)
             if div in ('FTW', 'APP/HDW', 'ECOM') and quando and u:
-                out[div][u][f'{(quando - timedelta(hours=3)).hour:02d}'] += float(q or 0)
+                local = quando - timedelta(hours=3)
+                if conta and not conta(user, local):
+                    continue
+                out[div][u][f'{local.hour:02d}'] += float(q or 0)
     return {d: {u: dict(hs) for u, hs in us.items()} for d, us in out.items()}
 
 

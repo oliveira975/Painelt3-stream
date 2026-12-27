@@ -42,7 +42,7 @@ def turno(esc, data_turno=None):
 
 CHAVES_PAINEL = ['em_progresso', 'resource_batch', 'container_size', 'b2b_assigned', 'agente', 'para_montar', 'para_montar_byorder',
                  'para_montar_alpar', 'para_montar_held', 'pick_cart', 'extras_ecom', 'para_montar_persona', 'totes_batch', 'consolidacao',
-                 'fonte_producao', 'ecom_ready', 't1_fonte_producao', 't2_fonte_producao']
+                 'fonte_producao', 'ecom_ready', 't1_fonte_producao', 't2_fonte_producao', 'marshall_fonte_producao']
 
 
 def painel(chave):

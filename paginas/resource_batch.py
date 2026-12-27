@@ -7,34 +7,9 @@ import streamlit as st
 from painel import calculos as C
 from painel.servicos import ciclos
 
-from . import comum
-from .pick_cart import SLOTS_CARRINHO
+from . import cartoes_html, comum
 
-STATUS = ['Ready For Assignment', 'Assigned', 'In Progress']
-CURTO = {'Ready For Assignment': 'Ready', 'Assigned': 'Assigned', 'In Progress': 'In Progress'}
-
-
-def ordem_slots(conts, slots):
-    usados, certos, extras = set(), [], []
-    for c in conts:
-        s = str(slots.get(c) or '').strip()
-        n = int(s) if s.isdigit() else 0
-        if 1 <= n <= 60 and n not in usados:
-            usados.add(n)
-            certos.append((n, c))
-        else:
-            extras.append(c)
-    certos.sort()
-    prox = max([SLOTS_CARRINHO] + [n for n, _ in certos]) + 1
-    out = [(f'{n:02d}', c, '') for n, c in certos]
-    for c in extras:
-        out.append((f'{prox:02d}', c, str(slots.get(c) or '').strip() or 'sem slot'))
-        prox += 1
-    return out
-
-
-def mais_antigo(t):
-    return min([x.get('desde') for x in (t.get('batch_tempo') or {}).values() if x and x.get('desde')], default=None)
+from painel.pickcart import STATUS_RB as STATUS, CURTO, mais_antigo, ordem_slots_rb as ordem_slots, coleta_por_tarefa
 
 
 def rotulo(desde):
@@ -49,14 +24,7 @@ def conteudo(andar, status, termo):
         return
     ciclos.registrar_wr_novas({**dados, 'atualizado_em': comum.foto_quando('resource_batch')})
     pc = comum.foto('pick_cart') or {}
-    coleta = {}
-    for t in pc.get('lista') or []:
-        por = {}
-        for c in t.get('totes') or []:
-            por[c.get('tote')] = c
-            if c.get('olpn'):
-                por[c['olpn']] = c
-        coleta[t.get('tarefa')] = por
+    coleta = coleta_por_tarefa(pc)
     pos = lambda a: C.ANDARES.index(a) if a in C.ANDARES else 99  # noqa: E731
     andares = sorted(dados.get('andares') or [], key=lambda a: pos(a.get('andar')))
     antigos = [{'andar': a.get('andar'), 't': t, 'desde': mais_antigo(t)} for a in andares for t in a.get('lista') or []]
@@ -101,7 +69,7 @@ def conteudo(andar, status, termo):
         st.info('Nenhuma tarefa com resource batch em aberto.')
         return
 
-    linhas = []
+    linhas, na_tela = [], []
     for a in andares:
         if andar != 'Todos' and a.get('andar') != andar:
             continue
@@ -115,7 +83,7 @@ def conteudo(andar, status, termo):
             bt = t.get('batch_tempo') or {}
             ids = sorted(set(bt) | {b for b in (t.get('tote_batch') or {}).values() if b}, key=lambda b: (str((bt.get(b) or {}).get('desde') or '9'), b))
             novas = [f'{b} {C.hhmm(ciclos.liberada_depois(t.get("tarefa"), b))}' for b in ids if ciclos.liberada_depois(t.get('tarefa'), b)]
-            totes = []
+            totes, pares = [], []
             for slot, c, manh in ordem_slots(t.get('containers') or [], t.get('slots') or {}):
                 b = (t.get('tote_batch') or {}).get(c)
                 cc = col.get(c) or {}
@@ -123,6 +91,10 @@ def conteudo(andar, status, termo):
                 outros = [x for x in cc.get('andares') or [] if x != a.get('andar')] if cc and not cc.get('coletado') else []
                 totes.append(f'{slot}{"*" if manh else ""} {c}' + (' ✓' if cc.get('coletado') else '') + (f' [{b} {C.hhmm(desde)}]' if b else '')
                              + (f' (+{"/".join(outros)})' if outros else ''))
+                pares.append((slot, c, manh, desde, cc, outros))
+            na_tela.append({'andar': a.get('andar'), 't': t, 'totes': pares,
+                            'batches': [(b, (bt.get(b) or {}).get('desde')) for b in ids],
+                            'novas': [(b, C.hhmm(ciclos.liberada_depois(t.get('tarefa'), b))) for b in ids if ciclos.liberada_depois(t.get('tarefa'), b)]})
             linhas.append({'Andar': a.get('andar'), 'Tarefa': t.get('tarefa'), 'Status': CURTO.get(t.get('status'), t.get('status')),
                            'Current user': t.get('usuario') or '—', 'Pick cart': t.get('carrinho') or '—',
                            'Batches': ', '.join(f'{b} ({C.hhmm((bt.get(b) or {}).get("desde")) or "—"})' for b in ids),
@@ -135,9 +107,11 @@ def conteudo(andar, status, termo):
         return
     if not df['Nova no batch'].any():
         df = df.drop(columns=['Nova no batch'])
-    comum.tabela(df, column_config={'Slot · tote [batch criado]': st.column_config.TextColumn(width='large')})
+    cartoes_html.resource_batch(na_tela, termo)   # totes dois por linha, como no front React
     comum.baixar_csv(df, 'resource_batch')
-    st.caption('Slot com * = repetido ou fora do carrinho no banco · ✓ = já coletado · (+M2) = o tote ainda tem coleta em outro andar.')
+    st.caption('Totes dois por linha, na ordem do slot, com o horário em que o batch do tote foi criado (verde até 5h, amarelo até 8h, '
+               'vermelho mais). Contorno tracejado = Cross Reference do oLPN · ⚠ = fora do padrão · slot sublinhado = repetido ou fora do '
+               'carrinho no banco · riscado/terminado = já coletado · +M2 = o tote ainda tem coleta em outro andar.')
 
 
 def pagina():

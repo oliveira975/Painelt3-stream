@@ -1,0 +1,304 @@
+# -*- coding: utf-8 -*-
+"""Ferramentas e Configurar: Container, Endereços, Caixas, Meta do turno e Conferir efetividade."""
+from painel import calculos as C
+from painel import config, servico
+from painel import efetividade as EF
+from painel import enderecos as EN
+from painel.manhattan.consultas import agora_local
+from painel.turno import ESCALAS, rotulo_horario, turno_da_meta
+
+from .. import blocos as B
+from .. import dados as D
+from . import acao, tela
+
+# ------------------------------------------------------------------ Container
+
+MAX_CONT = 20
+
+
+@tela('container', 'Buscar container', cada=0, coletor=False)
+def t_container(p):
+    txt = p.get('c')[:600]
+    status = B.escolha(p.q, 'status', ['Ready For Assignment', 'Todos'], 'Ready For Assignment')
+    form = B.form([B.campo('search', 'c', 'Planned container / tote (vários: espaço ou vírgula)', txt, placeholder='T00006767, T00006768'),
+                   B.campo('select', 'status', 'Status', status, ['Ready For Assignment', 'Todos'])])
+    blocos = [B.secao('', form, sub='Consulta na hora no banco.')]
+    lista = C.termos(txt)
+    if not txt:
+        return {'blocos': blocos}
+    if not lista:
+        return {'blocos': blocos + [B.aviso('Digite pelo menos um container.', 'aviso')]}
+    if len(lista) > MAX_CONT:
+        blocos.append(B.aviso(f'Busquei só os {MAX_CONT} primeiros (de {len(lista)}).', 'aviso'))
+    for c in lista[:MAX_CONT]:
+        try:
+            d = servico.buscar_container(c, todos=status == 'Todos')
+        except servico.ErroEntrada as e:
+            blocos.append(B.secao(c, B.aviso(str(e), 'ruim')))
+            continue
+        except Exception as e:  # noqa: BLE001
+            blocos.append(B.secao(c, B.aviso(f'Erro ao consultar o banco: {e}', 'ruim')))
+            continue
+        nome = d.get('container', c)
+        sec = []
+        if not d.get('tem_tarefa_pendente'):
+            sec.append(B.aviso(f'Nenhuma tarefa com esse status no container **{nome}**.', 'ok'))
+        else:
+            sec.append(B.aviso(f'{len(d["tarefas"])} tarefa(s) no container **{nome}**', 'aviso'))
+            for t in d['tarefas']:
+                sec += [B.titulo(f'`{t["tarefa"]}`', f'{t.get("status")} · andar {t.get("andar")} · origem {t.get("origem") or "—"}'),
+                        B.tabela([{'Item': i.get('item'), 'Qtd': i.get('quantidade'), 'Origem': i.get('origem') or '—', 'Pedido': i.get('pedido') or '—'}
+                                  for i in t.get('itens') or []], compacta=True)]
+        if d.get('itens_sem_tarefa'):
+            sec.append(B.tabela([{'Tipo': i.get('tipo'), 'Status': i.get('status'), 'Item': i.get('item'), 'Qtd': i.get('quantidade'), 'Pedido': i.get('pedido') or '—'}
+                                 for i in d['itens_sem_tarefa']], titulo=f'**{len(d["itens_sem_tarefa"])} item(ns) em aberto sem tarefa** (ainda não viraram tarefa)',
+                                compacta=True))
+        blocos.append(B.secao(nome, *sec, hora=f'banco às {agora_local().strftime("%H:%M:%S")}'))
+    return {'blocos': blocos}
+
+
+# ------------------------------------------------------------------ Endereços
+
+
+@tela('enderecos', 'Endereços', cada=0, coletor=False)
+def t_enderecos(p):
+    andar = B.escolha(p.q, 'andar', ['Sem andar'] + C.ANDARES, 'Sem andar')
+    campo = p.get('e')[:600]
+    andar_v = '' if andar == 'Sem andar' else andar
+    form = B.form([B.campo('radio', 'andar', 'Andar', andar, ['Sem andar'] + C.ANDARES),
+                   B.campo('search', 'e', 'Endereços separados por espaço ou vírgula (até 20)', campo, placeholder='101-01-A-1 102-01-B-2')])
+    blocos = [B.secao('', form)]
+    lista = EN.previa(campo, andar_v)
+    pk = servico.pickers()
+    novo = B.form([B.campo('text', 'nome', 'Nome completo'), B.campo('text', 'login', 'Login (opcional)')],
+                  acao='/acoes/enderecos/picker', metodo='post', botoes=[('', 'Cadastrar picker', False)])
+    registros = B.detalhes('Ocorrências registradas', B.tabela([{**r, 'criado_em': C.dia_hora(C.ler_data(r['criado_em']))} for r in servico.registros_posicao()],
+                                                              csv='ocorrencias_posicao', compacta=True),
+                           B.titulo('Cadastrar picker que não está na lista'), novo, id='registros')
+    if not lista:
+        return {'blocos': blocos + [registros]}
+    blocos.append(B.nota('Vai buscar: ' + ', '.join(lista)))
+    try:
+        resp = servico.buscar_enderecos(' '.join(lista), andar_v)
+    except servico.ErroEntrada as e:
+        return {'blocos': blocos + [B.aviso(str(e), 'ruim'), registros]}
+    except Exception as e:  # noqa: BLE001
+        return {'blocos': blocos + [B.aviso(f'Erro ao consultar o banco: {e}', 'ruim'), registros]}
+    lido = agora_local().strftime('%d/%m/%Y %H:%M')
+    locais = resp.get('locais') or []
+    achou = {str(l.get('DisplayLocation') or '').strip().upper() for l in locais}
+    nao = [b for b in resp.get('busca') or [] if str(b).upper() not in achou]
+    if not locais:
+        return {'blocos': blocos + [B.aviso('Nada encontrado.' + (' Escolha o andar ou digite o endereço completo (ex.: M3-101-01-A-1).'
+                                                                  if resp.get('faltou_andar') else ''), 'aviso'), registros]}
+    if nao:
+        blocos.append(B.nota('Não encontrado: ' + ', '.join(nao)))
+    ops_pk = [('', 'Escolha o picker')] + [(x['name'], f'{x["name"]} ({x["login"]})' if x.get('login') else x['name']) for x in pk]
+    for loc in locais:
+        nome = loc.get('DisplayLocation')
+        est = EN.estoque(loc)
+        at = loc.get('Atividades') or {}
+        sec = [B.nota(f'{EN.txt(loc.get("LocationTypeId"))} · {len(loc.get("Items") or [])} item(ns) · {C.fmt(sum(C.num(e["Count"]) for e in est))} peças'),
+               B.tabela(est, vazio='Endereço vazio.', compacta=True),
+               B.titulo('Atividades desde o último reab' if at.get('reab') else 'Últimas atividades', 'Activity Tracking, 30 dias')]
+        if at.get('erro'):
+            sec.append(B.aviso(f'Não consegui ler o Activity Tracking: {at["erro"]}', 'ruim'))
+        elif not at.get('lista'):
+            sec.append(B.nota('Nenhuma atividade nesse endereço nos últimos 30 dias.'))
+        else:
+            if not at.get('reab'):
+                sec.append(B.nota('Nenhum reab (entrada no endereço) nos últimos 30 dias: estas são só as mais recentes.'))
+            sec.append(B.tabela(EN.atividades(loc), compacta=True))
+            if at.get('cortado'):
+                sec.append(B.nota('Mostrando as 200 mais recentes.'))
+        sec.append(B.detalhes('Registrar ocorrência de posição', B.form([
+            B.campo('hidden', 'endereco', valor=nome), B.campo('hidden', 'volta', valor=f'/enderecos?andar={andar}&e={campo}'),
+            B.campo('select', 'picker', 'Picker', '', ops_pk),
+            B.campo('checks', 'obs', 'Observação', [], servico.OBS),
+            B.campo('text', 'outros', 'Descreva (Outros)'),
+            B.campo('file', 'foto', 'Print / foto da posição', aceita='image/png,image/jpeg,image/webp')],
+            acao='/acoes/enderecos/ocorrencia', metodo='post', botoes=[('', 'Salvar ocorrência', True)], linha=False, arquivo=True), id='oc-' + str(nome)))
+        blocos.append(B.secao(f'`{nome}`', *sec, hora=f'banco · {lido}'))
+    return {'blocos': blocos + [registros]}
+
+
+@acao('enderecos', 'ocorrencia')
+async def a_ocorrencia(p, form):
+    foto = form.get('foto')
+    dados, ext = None, 'png'
+    if foto is not None and getattr(foto, 'filename', ''):
+        dados = await foto.read()
+        ext = foto.filename.rsplit('.', 1)[-1].lower().replace('jpeg', 'jpg')
+        if len(dados) > 8 * 1024 * 1024:
+            raise servico.ErroEntrada('A foto passa de 8 MB.')
+    servico.registrar_posicao(form.get('picker') or None, form.get('endereco'), form.getlist('obs'), form.get('outros') or '', dados or None, ext)
+    return 'Ocorrência registrada.'
+
+
+@acao('enderecos', 'picker')
+def a_picker(p, form):
+    servico.novo_picker(form.get('nome') or '', form.get('login') or '')
+    return 'Picker cadastrado. Escolha na lista da ocorrência.'
+
+
+# ------------------------------------------------------------------ Caixas
+
+
+@tela('caixas', 'Caixas', cada=0)
+def t_caixas(p):
+    cs = D.foto('container_size')
+    tamanhos = list((cs or {}).get('tamanhos') or C.CAIXAS_CARRINHO)
+    est = servico.estoque()
+    nomes = [e['nome'] for e in est]
+    ps = B.escolha(p.q, 'ps', ['(novo)'] + nomes, nomes[0] if nomes else '(novo)')
+    meu = next((e for e in est if e['nome'] == ps), None)
+    topo = [B.nota('Escolha o andar que você está cuidando e coloque quantas caixas de cada tamanho tem lá. Se alguma ficar abaixo de 50% do que o '
+                   'Container size pede no andar, ela aparece em vermelho. Quando chegar caixa nova, coloque o total e salve.'
+                   + (f' Container size atualizado às {C.hhmm((cs or {}).get("atualizado_em") or D.foto_quando("container_size"))}.' if cs else ''))]
+    filtros = [B.f_select('ps', ['(novo)'] + nomes, ps, 'Seu nome', recarrega=True)]
+    blocos = []
+    if cs is None:
+        blocos.append(B.aviso('Aguardando o coletor (Container size).'))
+    andar = (meu or {}).get('andar') or 'Nenhum'
+    campos = [B.campo('text', 'nome', 'Nome', placeholder='Seu nome', obrigatorio=True) if ps == '(novo)' else B.campo('hidden', 'nome', valor=ps),
+              B.campo('radio', 'andar', 'Andar', andar, ['Nenhum'] + C.ANDARES)]
+    for t in tamanhos:
+        campos.append(B.campo('number', 'cx_' + t, f'Caixa {C.nome_caixa(t)}', ((meu or {}).get('caixas') or {}).get(t), min=0, passo=1, placeholder='—'))
+    blocos.append(B.secao('Meu andar' + (f' · {ps}' if ps != '(novo)' else ''),
+                          B.form(campos, acao='/acoes/caixas/salvar', metodo='post', botoes=[('', 'Salvar', True)]),
+                          B.nota(f'Você informou às {C.hhmm(meu["informado_em"])}') if meu and meu.get('informado_em') else None))
+    pede = [{'Andar': a, **{'Caixa ' + C.nome_caixa(t): C.caixas_do_andar(cs, a).get(t, 0) for t in tamanhos}} for a in C.ANDARES] if cs else []
+    linhas = []
+    for e in est:
+        if not e.get('andar'):
+            continue
+        pd_ = C.caixas_do_andar(cs, e['andar'])
+        l = {'PS': e['nome'], 'Andar': e['andar']}
+        for t in tamanhos:
+            tem, q = (e.get('caixas') or {}).get(t), pd_.get(t, 0)
+            usadas = (e.get('usadas') or {}).get(t, 0)
+            l['Caixa ' + C.nome_caixa(t)] = '—' if tem is None else B.cel(f'{C.fmt(tem)} / {C.fmt(q)}', 'ruim' if q > 0 and tem < q * C.LIMITE_CAIXA else '',
+                                                                           f'usadas {C.fmt(usadas)}' if usadas else '')
+        l['Informado'] = C.hhmm(e.get('informado_em'))
+        linhas.append(l)
+    blocos.append(B.secao('Andares dos PS', B.tabela(linhas, vazio='Ninguém informou caixas ainda.'),
+                          sub='Caixas que cada PS tem (já sem as usadas) / o que o Container size pede no andar. Vermelho = abaixo de 50%.'))
+    if pede:
+        blocos.append(B.secao('O que o Container size pede por andar', B.tabela(pede, compacta=True)))
+    return {'topo': topo, 'filtros': filtros, 'blocos': blocos}
+
+
+@acao('caixas', 'salvar')
+def a_caixas(p, form):
+    nome = (form.get('nome') or '').strip()
+    if not nome:
+        raise servico.ErroEntrada('Escreva o seu nome.')
+    andar = form.get('andar')
+    andar = None if andar in (None, '', 'Nenhum') else andar
+    caixas = {}
+    for k, v in form.items():
+        if k.startswith('cx_') and str(v).strip() != '':
+            try:
+                caixas[k[3:]] = max(0, int(float(v)))
+            except ValueError:
+                raise servico.ErroEntrada(f'Número inválido em {k[3:]}.')
+    servico.salvar_estoque(nome, andar, caixas if andar else {})
+    D.limpar()
+    return ('Salvo.' if andar else 'Salvo: você não está responsável por nenhum andar.'), {'ps': nome}
+
+
+# ------------------------------------------------------------------ Meta do turno
+
+
+def _dm(t):
+    return f'{t[8:10]}/{t[5:7]}'
+
+
+@tela('meta', 'Meta do turno', cada=0, coletor=False)
+def t_meta(p):
+    esc = p.esc
+    horas = ESCALAS[esc]['horas']
+    na_tela = D.estado(esc)['turno']
+    proximo = turno_da_meta(esc)
+    filtros, alvo = [], na_tela
+    if proximo != na_tela:
+        ops = [(na_tela, f'{ESCALAS[esc]["nome"]} de {_dm(na_tela)} (o que está na tela)'), (proximo, f'{ESCALAS[esc]["nome"]} de {_dm(proximo)} (próximo, começa às {rotulo_horario(esc).split("–")[0]})')]
+        alvo = B.escolha(p.q, 'alvo', ops, na_tela)
+        filtros = [B.f_seg('alvo', ops, alvo, 'Meta para qual turno?', recarrega=True)]
+    turno, metas = servico.metas_do_turno(esc, alvo)
+    form = B.form([B.campo('hidden', 'turno', valor=turno)] +
+                  [B.campo('number', 'm_' + d, C.NOME.get(d, 'BY ORDER (controle)'), metas.get(d), min=0, max=1_000_000, passo=100, placeholder='—')
+                   for d in C.DIVS + ['BYORDER']], acao='/acoes/meta/salvar', metodo='post', botoes=[('', 'Salvar meta', True)])
+    cfg = servico.meta_horas(esc)
+    fixas = cfg.get('pcts') if cfg.get('pcts') is not None else C.PCTS_PADRAO[esc]
+    form_h = B.form([B.campo('number', 'h_' + h, f'{h}h (%)', fixas.get(h), min=0, max=400, passo=5, placeholder='auto') for h in horas],
+                    acao='/acoes/meta/horas', metodo='post', botoes=[('salvar', 'Salvar % por hora', True), ('padrao', 'Voltar ao padrão', False)])
+    efet = C.pcts_efetivas(fixas, horas)
+    linhas = [{'Hora': h + 'h', '%': f'{efet[h]:.0f}%' + ('' if h in fixas else ' (auto)'),
+               **{C.NOME[d]: metas[d] / len(horas) * efet[h] / 100 for d in C.DIVS if metas.get(d)}} for h in horas]
+    blocos = [B.secao(f'Turno {_dm(turno)} · {ESCALAS[esc]["nome"]} ({rotulo_horario(esc)})', form),
+              B.secao('Meta por hora', form_h, B.tabela(linhas, compacta=True),
+                      sub=f'Quanto cada hora cobra da meta. 100% = meta do turno ÷ {len(horas)} horas. Deixe em branco para a hora ser automática '
+                          '(divide por igual o que sobra).' + (f' Última mudança {C.dia_hora(C.ler_data(cfg["atualizado_em"]))}.' if cfg.get('atualizado_em') else ''))]
+    return {'filtros': filtros, 'blocos': blocos}
+
+
+def _num(v, nome):
+    if v is None or str(v).strip() == '':
+        return None
+    try:
+        return float(str(v).replace(',', '.'))
+    except ValueError:
+        raise servico.ErroEntrada(f'Número inválido em {nome}.')
+
+
+@acao('meta', 'salvar')
+def a_meta(p, form):
+    turno = form.get('turno')
+    vals = {d: _num(form.get('m_' + d), C.NOME.get(d, 'BY ORDER')) for d in C.DIVS + ['BYORDER']}
+    servico.salvar_meta(p.esc, {k: int(v) for k, v in vals.items() if v is not None}, turno)
+    D.limpar()
+    return f'Meta salva para o {ESCALAS[p.esc]["nome"]} de {_dm(turno)}.'
+
+
+@acao('meta', 'horas')
+def a_meta_horas(p, form):
+    horas = ESCALAS[p.esc]['horas']
+    if form.get('botao') == 'padrao':
+        servico.salvar_meta_horas(p.esc, C.PCTS_PADRAO[p.esc])
+    else:
+        vals = {h: _num(form.get('h_' + h), f'{h}h') for h in horas}
+        servico.salvar_meta_horas(p.esc, {h: v for h, v in vals.items() if v is not None})
+    D.limpar()
+    return '% por hora salva.'
+
+
+# ------------------------------------------------------------------ Conferir efetividade
+
+
+@tela('conferir-efetividade', 'Conferir efetividade', cada=0, coletor=False)
+def t_efetividade(p):
+    topo = [B.nota('Confere se o banco tem o que a visão de efetividade do colaborador precisa: ponto, tempo-padrão e bipagens. '
+                   'Só leitura; cada consulta tem limite de 1 minuto.')]
+    if config.DEMO:
+        return {'topo': topo, 'blocos': [B.aviso('No modo demo não há as tabelas do Labor. Rode esta tela com o banco do Manhattan.')]}
+    try:
+        dias = max(1, min(7, int(p.get('dias') or 1)))
+    except ValueError:
+        dias = 1
+    form = B.form([B.campo('number', 'dias', 'Últimos (dias)', dias, min=1, max=7, dica='Comece com 1 dia: a tabela de bipagens é grande.'),
+                   B.campo('hidden', 'rodar', valor='1')], botoes=[('', 'Verificar', True)])
+    blocos = [B.secao('', form)]
+    if not p.get('rodar'):
+        return {'topo': topo, 'blocos': blocos + [B.nota('Clique em **Verificar**. Nada é gravado no banco.')]}
+    r = EF.rodar(dias)
+    d = r['dados']
+    blocos += [B.nota(f"Verificado às {r['em']} · últimos {r['dias']} dia(s) · ORG {config.ORG} · horários em UTC, como no banco"),
+               B.secao('Resultado', B.tabela([{'': a, 'Parte da visão': b, 'Resultado': c} for a, b, c in EF.diagnostico_linhas(d)])),
+               B.secao('Consultas', B.tabela(r['tempos'], csv='conferir_efetividade_consultas'))]
+    for k, tit in [('ponto', 'Ponto (resumo)'), ('ponto_amostra', 'Ponto: últimos registros'), ('eventos', 'Eventos do Labor (resumo)'),
+                   ('eventos_tipo', 'Eventos do Labor por tipo'), ('ativ_labor', 'Atividades do Labor'), ('bipagens', 'Bipagens por tipo de transação')]:
+        if d.get(k):
+            blocos.append(B.secao(tit, B.tabela(d[k], csv='efetividade_' + k, compacta=True)))
+    blocos.append(B.nota('Mande uma captura desta tela (ou os CSV) para definir a visão de efetividade com o que existe no banco.'))
+    return {'topo': topo, 'blocos': blocos}

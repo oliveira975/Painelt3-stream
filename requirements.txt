@@ -4,4 +4,8 @@ altair>=5.0
 SQLAlchemy>=2.0
 mysql-connector-python>=8.0
 openpyxl>=3.1
-
+fastapi>=0.115
+uvicorn>=0.30
+jinja2>=3.1
+markupsafe>=2.1
+python-multipart>=0.0.9

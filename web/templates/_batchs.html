@@ -1,0 +1,80 @@
+{% if coletor_aviso %}<div class="alerta">{{ coletor_aviso }}</div>{% endif %}
+{% if aguardando %}
+  <p class="vazio">Aguardando a primeira leitura do banco. Leva até 1 minuto.</p>
+{% else %}
+  <div class="contagem">
+    <span><b>{{ total }}</b> batches</span>
+    <span><b>{{ para_montar }}</b> para montar</span>
+    <span><b>{{ com_carrinho }}</b> com carrinho</span>
+    <span class="mudo">Lido às {{ lido }} · mais antigo primeiro</span>
+  </div>
+  {% if not cards %}
+    <p class="vazio">Nenhum batch com esse filtro.</p>
+  {% else %}
+  <div class="cards">
+    {% for x in cards %}
+    <article class="painel batch">
+      <header class="batch-topo">
+        <code class="batch-id">{{ x.batch }}</code>
+        {% if x.idade %}<span class="idade idade-{{ x.idade_cor }}" title="Desde a criação do batch">{{ icone('relogio', 14) }}{{ x.idade.texto }}</span>{% endif %}
+      </header>
+      <div class="batch-meta">
+        <span class="situacao {{ 'situacao-ok' if x.montado else 'situacao-roxo' }}"><i></i>{{ 'Carrinho montado' if x.montado else 'Para montar' }}</span>
+        {% if x.andares %}<span class="mudo">{{ x.andares|join(' · ') }}</span>{% endif %}
+        {% if x.depois %}<span class="txt-aviso">{{ x.depois }} tarefa{{ 's' if x.depois > 1 else '' }} nova{{ 's' if x.depois > 1 else '' }}</span>{% endif %}
+        {% if x.paradas %}<span class="txt-ruim">{{ x.paradas }} WRPICK parada{{ 's' if x.paradas > 1 else '' }} em Ready</span>{% endif %}
+      </div>
+
+      {% if x.picks %}
+      <ul class="carrinhos">
+        {% for p in x.picks %}
+        <li>
+          {{ icone('carrinho', 16) }}
+          <b>{{ p.carrinho or '—' }}</b>
+          <span>{{ p.usuario or 'sem usuário' }}</span>
+          <span class="mudo">{{ p.andar or '—' }} · {{ p.curto }}</span>
+          <code class="mudo dir">{{ p.tarefa }}</code>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if x.tem_tipo %}
+      <div class="sec">
+        <span class="sec-titulo">Para montar</span>
+        <div class="por-andar">
+          {% for an, (nb, np_) in x.por_andar.items() %}
+            <div class="por-andar-item"><span class="mudo">{{ an }}</span><span>{{ nb }} <small>Regular</small></span><span>{{ np_ }} <small>PP</small></span></div>
+          {% endfor %}
+        </div>
+        <details data-id="wr-{{ x.batch }}">
+          <summary>{{ x.wrs|length }} WRPICK</summary>
+          <div class="rola"><table class="tabela compacta">
+            <thead><tr><th>Tarefa</th><th>Tipo</th><th>Andar</th><th>Status</th><th>Nova às</th><th>Parada</th></tr></thead>
+            <tbody>
+              {% for w in x.wrs %}
+              <tr class="{{ 'linha-ruim' if w.parada }}"><td><code>{{ w.tarefa }}</code></td><td>{{ w.tipo or '—' }}</td><td>{{ w.andar }}</td><td>{{ w.curto }}</td><td>{{ w.nova_as }}</td><td>{{ (w.parada ~ ' min') if w.parada else '' }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table></div>
+        </details>
+      </div>
+      {% endif %}
+
+      <div class="sec">
+        <span class="sec-titulo">Totes <span class="mudo">{{ x.abertos|length }}{% if x.finalizados %} · {{ x.finalizados }} finalizado{{ 's' if x.finalizados > 1 else '' }} fora da tela{% endif %}</span></span>
+        {% if x.abertos %}
+          <div class="totes">
+            {% for c in x.abertos %}
+              <span class="tote" title="{{ ['Carrinho ' ~ c.carrinho if c.carrinho else '', c.tarefa, 'Slot ' ~ c.slot if c.slot else '']|select|join(' · ') }}">{% if c.slot %}<small>{{ '%02d'|format(c.slot|int) if (c.slot|string).isdigit() else c.slot }}</small>{% endif %}{{ c.tote }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="vazio">{{ 'Todos os totes já finalizados.' if x.totes else 'Sem tote ainda: aparece quando o carrinho é montado.' }}</p>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endif %}

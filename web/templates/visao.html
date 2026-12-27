@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block titulo %}Visão geral{% endblock %}
+{% block h1 %}Visão geral{% endblock %}
+{% block conteudo %}
+<div id="miolo" data-parcial="/parcial/visao" data-cada="{{ ATUALIZA_S }}">{% include '_visao.html' %}</div>
+{% endblock %}

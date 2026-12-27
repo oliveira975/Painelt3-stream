@@ -4,7 +4,7 @@ import streamlit as st
 
 from painel import calculos as C
 from painel import servico
-from painel.turno import ESCALAS, turno_da_meta
+from painel.turno import ESCALAS, rotulo_horario, turno_da_meta
 
 from . import comum
 
@@ -18,11 +18,11 @@ def pagina():
     proximo = turno_da_meta(esc)           # fora do horário, é o próximo turno
     alvo = na_tela
     if proximo != na_tela:
-        rot = {na_tela: f'{esc} de {dm(na_tela)} (o que está na tela)',
-               proximo: f'{esc} de {dm(proximo)} (próximo, começa às {horas[0]}h)'}
+        rot = {na_tela: f'{ESCALAS[esc]["nome"]} de {dm(na_tela)} (o que está na tela)',
+               proximo: f'{ESCALAS[esc]["nome"]} de {dm(proximo)} (próximo, começa às {rotulo_horario(esc).split("–")[0]})'}
         alvo = st.radio('Meta para qual turno?', [na_tela, proximo], format_func=rot.get, horizontal=True, key='meta_alvo')
     turno, metas = servico.metas_do_turno(esc, alvo)
-    st.caption(f'Turno {dm(turno)} · {esc} ({horas[0]}h–{ESCALAS[esc]["fim"]:02d}h)')
+    st.caption(f'Turno {dm(turno)} · {ESCALAS[esc]["nome"]} ({rotulo_horario(esc)})')
     with st.form(f'meta_{turno}'):
         cols = st.columns(len(C.DIVS) + 1)
         valores = {}
@@ -33,7 +33,7 @@ def pagina():
             try:
                 servico.salvar_meta(esc, {k: v for k, v in valores.items() if v is not None}, turno)
                 comum.limpar_cache()
-                st.success(f'✔ Meta salva para o {esc} de {dm(turno)}')
+                st.success(f'✔ Meta salva para o {ESCALAS[esc]["nome"]} de {dm(turno)}')
             except servico.ErroEntrada as e:
                 st.error(str(e))
 

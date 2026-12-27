@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_blocos.html' import bl with context %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block h1 %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+{% if msg %}<div class="faixa faixa-{{ msg_tom or 'ok' }} flash">{{ msg }}</div>{% endif %}
+{% if topo %}<div class="pilha topo-tela">{% for b in topo %}{{ bl(b) }}{% endfor %}</div>{% endif %}
+{% if filtros %}
+<form class="filtros" data-filtros data-alvo="miolo" onsubmit="return false">
+  {% for f in filtros %}
+    {% if f.tipo == 'seg' %}
+      {% if f.rotulo %}<span class="filtro-rot">{{ f.rotulo }}</span>{% endif %}<div class="seg" role="radiogroup" aria-label="{{ f.rotulo or f.nome }}" {% if f.recarrega %}data-recarrega{% endif %}>
+        {% for v, r in f.opcoes %}<label><input type="radio" name="{{ f.nome }}" value="{{ v }}" {% if v|string == f.valor|string %}checked{% endif %}><span>{{ r }}</span></label>{% endfor %}
+      </div>
+    {% elif f.tipo == 'select' %}
+      <label class="filtro-select" {% if f.recarrega %}data-recarrega{% endif %}>{% if f.rotulo %}<span>{{ f.rotulo }}</span>{% endif %}
+        <select name="{{ f.nome }}">{% for v, r in f.opcoes %}<option value="{{ v }}" {% if v|string == f.valor|string %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+      </label>
+    {% elif f.tipo == 'busca' %}
+      <label class="busca">
+        {{ icone('busca', 16) }}
+        <input type="search" name="{{ f.nome }}" value="{{ f.valor }}" placeholder="{{ f.placeholder }}" aria-label="{{ f.placeholder }}" autocomplete="off">
+      </label>
+    {% endif %}
+  {% endfor %}
+</form>
+{% endif %}
+<div id="miolo" data-parcial="/parcial/{{ chave }}" data-cada="{{ cada }}">{% include '_tela.html' %}</div>
+{% endblock %}

@@ -1,27 +1,16 @@
 # -*- coding: utf-8 -*-
 """Produtividade hora a hora por operador (banco), com as faixas de cor do Power BI. Colar a tabela do Power BI
 acerta o Top 10 hora a hora (e guarda no histórico)."""
-import re
 
-import pandas as pd
 import streamlit as st
 
 from painel import calculos as C
 from painel import servico
 from painel.turno import ESCALAS
 
-from . import comum
+from . import comum, produtividade_html
 
-# Faixas de cor da produtividade por hora (Power BI "Produtividade Picking")
-FAIXAS = {
-    'FTW': [(1, 119, '#f8d7da', '◆'), (120, 159, '#fff3cd', '▲'), (160, 200, '#d1e7dd', '●'), (201, None, '#a3cfbb', '•')],
-    'APP/HDW': [(1, 169, '#f8d7da', '◆'), (170, 219, '#fff3cd', '▲'), (220, 300, '#d1e7dd', '●'), (301, None, '#a3cfbb', '•')],
-    'ECOM': [(1, 69, '#f8d7da', '◆'), (70, 109, '#fff3cd', '▲'), (110, 180, '#d1e7dd', '●'), (181, None, '#a3cfbb', '•')],
-}
-
-
-# no tema escuro, as mesmas faixas em tons fechados (o pastel com letra clara não dá pra ler)
-ESCURO = {'#f8d7da': '#5c2328', '#fff3cd': '#5a4a14', '#d1e7dd': '#1f4d36', '#a3cfbb': '#17663f'}
+from painel.produtividade import ESCURO, FAIXAS  # noqa: F401
 
 
 def tema_escuro():
@@ -40,55 +29,14 @@ def cor(div, v, escuro=False):
     return ''
 
 
-def ler_power_bi(txt):
-    """Tabela copiada do Power BI (Ctrl+C na matriz): colunas separadas por TAB (ou 4 espaços)."""
-    linhas = [l for l in str(txt or '').splitlines() if l.strip()]
-    if len(linhas) < 2:
-        return None
-    sep = '\t' if any('\t' in l for l in linhas) else ' ' * 4
-    cel = lambda l: [c.strip() for c in l.split(sep)]  # noqa: E731
-    cab = cel(linhas[0])
-    i_horas = [i for i, c in enumerate(cab) if i > 0 and re.fullmatch(r'\d{1,2}', c)]
-    if not i_horas or not any(re.fullmatch(r'total', c, re.I) for c in cab):
-        return None
-    horas = [cab[i].zfill(2) for i in i_horas]
-    n = lambda c: int(re.sub(r'[.,\s]', '', c)) if c and re.sub(r'[.,\s]', '', c).isdigit() else None  # noqa: E731
-    out = []
-    for l in linhas[1:]:
-        c = cel(l)
-        nome = c[0] if c else ''
-        if not nome or re.fullmatch(r'user|total', nome, re.I):
-            continue
-        valores = {h: n(c[i]) for h, i in zip(horas, i_horas) if i < len(c) and n(c[i]) is not None}
-        out.append({'user': nome, 'valores': valores})
-    return {'horas': horas, 'linhas': out} if out else None
-
-
-def tabela_div(div, linhas_mh, horas, so_top=0):
-    ops = {}
-    for r in linhas_mh:
-        if r['divisao'] == div:
-            ops.setdefault(r['operador'], {})[r['hora']] = ops.setdefault(r['operador'], {}).get(r['hora'], 0) + r['pecas']
-    if not ops:
-        return None
-    df = pd.DataFrame([{'Operador': o, **{h + 'h': v.get(h) for h in horas}} for o, v in ops.items()])
-    cols = [h + 'h' for h in horas]
-    df[cols] = df[cols].astype(float)
-    df['Total'] = df[cols].fillna(0).sum(axis=1).astype(int)
-    trabalhadas = (df[cols].fillna(0) > 0).sum(axis=1)
-    df['Média/h'] = (df['Total'] / trabalhadas.where(trabalhadas > 0)).round(0)
-    df = df.sort_values('Total', ascending=False).reset_index(drop=True)
-    if so_top:
-        df = df.head(so_top)
-    df = df.dropna(axis=1, how='all')
-    return df
+from painel.produtividade import ler_power_bi, tabela_div  # noqa: F401
 
 
 def pagina():
     esc = comum.escala()
     st.title('Produtividade')
-    st.caption('Peças por operador em cada hora (Activity Tracking gravado pelo coletor). Cores pelas faixas do Power BI: '
-               '◆ abaixo · ▲ perto · ● na meta · • acima.')
+    st.caption('Peças por operador em cada hora (Activity Tracking gravado pelo coletor), no cartaz do site. Símbolos pelas faixas '
+               'do Power BI: ◆ abaixo · ▲ perto · ● verde na meta · ● preto acima.')
     datas = servico.turnos_gravados(esc, 30)
     atual = comum.estado().get('turno')
     if atual and atual not in datas:
@@ -109,24 +57,16 @@ def pagina():
     abas = st.tabs([C.NOME[d] for d in ['APP/HDW', 'FTW', 'ECOM']])
     for aba, div in zip(abas, ['APP/HDW', 'FTW', 'ECOM']):
         with aba:
-            df = tabela_div(div, mh, horas, so_top)
-            if df is None:
+            todos = tabela_div(div, mh, horas)
+            if todos is None:
                 st.caption('Sem dados deste turno.')
                 continue
+            df = todos.head(so_top) if so_top else todos
+            # cartaz como no site: resumo, legenda das faixas, ranking com medalhas e o Total em preto
+            produtividade_html.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}')
             tot_div = sum((prod.get(div) or {}).values())
-            a, b, c = st.columns(3)
-            a.metric('Operadores', len(set(r['operador'] for r in mh if r['divisao'] == div)))
-            b.metric('Peças (soma dos operadores)', C.fmt(sum(r['pecas'] for r in mh if r['divisao'] == div)))
-            c.metric('Peças da divisão (hora a hora)', C.fmt(tot_div) if tot_div else '—')
-            cols = [x for x in df.columns if x.endswith('h') and x[:-1].isdigit()]
-            escuro = tema_escuro()
-            # hora sem peça fica em branco (o st.dataframe mostra "None" em célula nula)
-            tela = df.astype({c: object for c in cols + ['Média/h']})
-            tela[cols + ['Média/h']] = tela[cols + ['Média/h']].where(tela[cols + ['Média/h']].notna(), '')
-            num = lambda v: f'{v:.0f}' if isinstance(v, (int, float)) else ''  # noqa: E731
-            sty = tela.style.map(lambda v: cor(div, v, escuro), subset=cols).format(num, subset=cols + ['Média/h'])
-            st.dataframe(sty, width='stretch', hide_index=True, height=min(36 * (len(df) + 1) + 4, 720),
-                         column_config={c: st.column_config.TextColumn(alignment='right') for c in cols + ['Média/h']})
+            if tot_div:
+                st.caption(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).')
             comum.baixar_csv(df, f'produtividade_{div.replace("/", "-")}_{data}.csv')
 
     with st.expander('Colar a tabela do Power BI (acerta o Top 10 hora a hora)'):

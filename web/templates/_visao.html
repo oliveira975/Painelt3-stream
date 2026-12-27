@@ -1,0 +1,165 @@
+{% macro info(txt) %}<span class="info" title="{{ txt }}" tabindex="0" aria-label="{{ txt }}">{{ icone('info', 14) }}</span>{% endmacro %}
+{% if coletor_aviso %}<div class="alerta">{{ coletor_aviso }}</div>{% endif %}
+
+<div class="kpis">
+  {% for r in resumo %}
+  <section class="painel kpi" style="--cor: {{ r.cor }}">
+    <header class="kpi-topo">
+      <span class="ponto"></span><span class="kpi-nome">{{ r.nome }}</span>
+      {% if r.pct is none %}
+        <span class="estado">Sem meta</span>
+      {% elif r.no_ritmo %}
+        <span class="estado estado-ok">No ritmo</span>
+      {% else %}
+        <span class="estado estado-ruim">Abaixo do ritmo</span>
+      {% endif %}
+    </header>
+    <div class="kpi-valor">{{ r.feito|fmt }}</div>
+    <div class="kpi-meta">
+      {% if r.meta %}<span><b>{{ r.pct|pct }}</b> de {{ r.meta|fmt }}</span>{% else %}<span>Meta não definida</span>{% endif %}
+    </div>
+    {% if r.meta %}<div class="trilho"><span style="width: {{ [100, (r.pct or 0) * 100]|min }}%"></span></div>{% endif %}
+    <div class="kpi-graf">{{ r.grafico }}</div>
+    {% if r.d == 'ECOM' and extras %}
+      <dl class="kpi-extra">
+        <div><dt>Bulk</dt><dd>{{ (extras.bulk or {}).pecas|fmt }}</dd></div>
+        <div><dt>BY ORDER</dt><dd>{{ (extras.byorder or {}).pecas|fmt }}</dd></div>
+        {% if extras.persona %}<div><dt>Persona</dt><dd>{{ extras.persona.pecas|fmt }}</dd></div>{% endif %}
+      </dl>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+<p class="fonte">Turno {{ data_turno }} · produção pela {{ fonte }}</p>
+
+<div class="duas">
+  <section class="painel">
+    <header class="painel-topo">
+      <h2>Disponível × falta para a meta</h2>
+      {{ info('A barra inteira é o que falta bipar para bater a meta; ela enche com as peças disponíveis (para montar, Alpar, o que falta nos pick carts em progresso, carrinhos montados, Held). Passou da linha da meta = dá para bater. BY ORDER e Persona em barras próprias.') }}
+    </header>
+    {% if not tem_disp %}
+      <p class="vazio">Aguardando a primeira leitura do banco.</p>
+    {% else %}
+      {{ disp_grafico }}
+      <table class="tabela">
+        <thead><tr><th>Divisão</th><th class="n">Disponível</th><th class="n">Falta</th><th class="n">Saldo</th></tr></thead>
+        <tbody>
+          {% for l in disp %}
+          <tr>
+            <td>{{ l.nome }}</td>
+            <td class="n">{{ l.disp|fmt }}</td>
+            <td class="n">{{ l.falta|fmt if l.falta is not none else '—' }}</td>
+            <td class="n">
+              {% if l.falta is none %}<span class="mudo">{{ '' if l.extra else 'sem meta' }}</span>
+              {% elif l.saldo >= 0 %}<span class="txt-ok">+{{ l.saldo|fmt }}</span>
+              {% else %}<span class="txt-ruim">−{{ (-l.saldo)|fmt }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </section>
+
+  <div class="coluna">
+    <section class="painel">
+      <header class="painel-topo"><h2>Meta por divisão</h2></header>
+      <div class="metas">
+        {% for r in resumo %}
+        <div class="meta-linha" style="--cor: {{ r.cor }}">
+          <span class="meta-nome"><span class="ponto"></span>{{ r.nome }}</span>
+          <span class="meta-num">{{ r.feito|fmt }} <span class="mudo">/ {{ r.meta|fmt if r.meta else '—' }}</span></span>
+          <div class="trilho"><span style="width: {{ [100, (r.pct or 0) * 100]|min }}%"></span></div>
+        </div>
+        {% endfor %}
+        {% if meta_by > 0 %}
+        <div class="meta-linha" style="--cor: #c98500">
+          <span class="meta-nome"><span class="ponto"></span>BY ORDER <span class="mudo">controle</span></span>
+          <span class="meta-num">{{ feito_by|fmt }} <span class="mudo">/ {{ meta_by|fmt }}</span></span>
+          <div class="trilho"><span style="width: {{ [100, feito_by / meta_by * 100]|min }}%"></span></div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="painel">
+      <header class="painel-topo">
+        <h2>Prioridades por andar</h2>
+        {{ info('Tarefas da lista de prioridades já completadas. As canceladas ficam fora da conta.') }}
+        {% if prio_hora %}<span class="painel-hora">{{ prio_hora }}</span>{% endif %}
+      </header>
+      {% if not prio %}
+        <p class="vazio">Nenhuma lista de prioridades colada.</p>
+      {% else %}
+        <div class="prio-total"><b>{{ (prio_feitas / prio_total if prio_total else none)|pct }}</b> <span class="mudo">{{ prio_feitas }} de {{ prio_total }} tarefas</span></div>
+        <div class="metas">
+          {% for a in prio %}
+          <div class="meta-linha" style="--cor: var(--texto)">
+            <span class="meta-nome">{{ a.andar }}</span>
+            <span class="meta-num">{{ a.feitas }} <span class="mudo">/ {{ a.total }} · {{ a.prog }} em andamento · {{ a.ready }} Ready</span></span>
+            <div class="trilho"><span style="width: {{ a.feitas / a.total * 100 }}%"></span></div>
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="painel">
+  <header class="painel-topo">
+    <h2>Carrinhos para montar</h2>
+    {{ info('B2B + ALPAR: caixas das tarefas para montar (Container size). Por carrinho: caixa 01 e 1.2 = 6, caixa 02 e 03 = 9, caixa 05 = 12; a sobra vira mais um carrinho. E-commerce: cada tarefa é um tote (Regular = amarelo, PP = azul), 6 por carrinho.') }}
+    {% if cs_hora %}<span class="painel-hora">{{ cs_hora }}</span>{% endif %}
+  </header>
+  <div class="duas duas-iguais">
+    <div>
+      <h3>B2B + ALPAR</h3>
+      {% if cs is none %}
+        <p class="vazio">Aguardando o Container size.</p>
+      {% elif not carrinhos_b2b %}
+        <p class="vazio">Nada para montar agora.</p>
+      {% else %}
+        <div class="andares">
+          {% for r in carrinhos_b2b %}<div class="andar"><span>{{ r.andar }}</span><b>{{ r.carrinhos|fmt }}</b></div>{% endfor %}
+        </div>
+      {% endif %}
+    </div>
+    <div>
+      <h3>E-commerce</h3>
+      {% if not carrinhos_ecom %}
+        <p class="vazio">Nada para montar agora.</p>
+      {% else %}
+        <div class="rola"><table class="tabela">
+          <thead><tr><th>Andar</th><th class="n">Carrinhos</th><th class="n">Regular</th><th class="n">PP</th><th class="n">Pickers</th><th>Para limpar</th></tr></thead>
+          <tbody>
+            {% for r in carrinhos_ecom %}
+            <tr><td>{{ r.andar }}</td><td class="n"><b>{{ r.carrinhos }}</b></td><td class="n">{{ r.amarelo }}</td><td class="n">{{ r.azul }}</td><td class="n">{{ r.pickers }}</td><td class="mudo">{{ r.limpar }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="painel">
+  <header class="painel-topo">
+    <h2>Sem tela</h2>
+    {{ info('Conta do minuto em que as tarefas para montar chegam a zero. Peças perdidas = operadores do bloco de 30 min × peças/pessoa/h ÷ 60 × minutos sem tela.') }}
+    {% if perdas_reg %}<span class="painel-hora">{{ (perdas_min / 60)|duracao }} no turno · ≈ {{ perdas_pecas|fmt }} peças</span>{% endif %}
+  </header>
+  {% if not perdas_reg %}
+    <p class="vazio">Sem registro neste turno ainda.</p>
+  {% else %}
+    <table class="tabela">
+      <thead><tr><th>Divisão</th><th class="n">Tempo sem tela</th><th class="n">Peças perdidas (estimado)</th></tr></thead>
+      <tbody>
+        {% for p in perdas %}
+        <tr><td>{{ p.nome }}</td><td class="n">{{ (p.min_sem / 60)|duracao if p.min_sem else '—' }}</td><td class="n">{{ p.perdidas|fmt if p.perdidas else '—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</section>

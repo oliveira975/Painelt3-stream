@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block titulo %}Batchs{% endblock %}
+{% block h1 %}Batchs{% endblock %}
+{% block conteudo %}
+<form class="filtros" data-filtros data-alvo="miolo" onsubmit="return false">
+  <div class="seg" role="radiogroup" aria-label="Andar">
+    {% for a in ['Todos'] + ANDARES %}
+      <label><input type="radio" name="andar" value="{{ a }}" {% if filtro.andar == a %}checked{% endif %}><span>{{ a }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="seg" role="radiogroup" aria-label="Situação">
+    {% for s in situacoes %}
+      <label><input type="radio" name="situacao" value="{{ s }}" {% if filtro.situacao == s %}checked{% endif %}><span>{{ s }}</span></label>
+    {% endfor %}
+  </div>
+  <label class="busca">
+    {{ icone('busca', 16) }}
+    <input type="search" name="busca" value="{{ filtro.busca }}" placeholder="Batch, tote, tarefa ou pick cart" aria-label="Buscar" autocomplete="off">
+  </label>
+</form>
+
+<div id="miolo" data-parcial="/parcial/batchs" data-cada="{{ ATUALIZA_S }}">{% include '_batchs.html' %}</div>
+{% endblock %}

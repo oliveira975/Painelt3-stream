@@ -6,13 +6,13 @@ import streamlit as st
 from painel import calculos as C
 from painel import config, intervalo, servico
 from painel.manhattan.consultas import agora_local
-from painel.turno import ESCALAS, escala_do_relogio
+from painel.turno import ESCALAS, escala_do_relogio, rotulo_horario
 
 ATUALIZA_S = 30   # as páginas se redesenham sozinhas
 FOTOS = ['em_progresso', 'container_size', 'para_montar_held', 'extras_ecom', 'para_montar_byorder', 'para_montar_persona',
          'para_montar_alpar', 'para_montar', 'ecom_ready', 'pick_cart', 'resource_batch', 'consolidacao', 'b2b_assigned',
-         'totes_batch', 'fonte_producao', 't1_fonte_producao', 't2_fonte_producao']
-OPCOES_ESCALA = ['Automático', 'T1', 'T2', 'T3']
+         'totes_batch', 'fonte_producao', 't1_fonte_producao', 't2_fonte_producao', 'marshall_fonte_producao']
+OPCOES_ESCALA = ['Automático', 'T1', 'T2', 'T3', 'MARSHALL']
 
 
 def escala():
@@ -90,16 +90,18 @@ def coletor_info():
 
 def barra_lateral():
     with st.sidebar:
-        st.selectbox('Turno', OPCOES_ESCALA, key='escala',
-                     help='Automático troca sozinho às 06h08, 15h08 e 22h08 (T1 06h–15h, T2 15h–22h, T3 22h–06h).')
+        st.selectbox('Turno', OPCOES_ESCALA, key='escala', format_func=lambda t: ESCALAS[t]['nome'] if t in ESCALAS else t,
+                     help='Automático troca sozinho às 06h08, 15h08 e 22h08 (T1 06h–15h, T2 15h–22h, T3 21:36–06h). '
+                          'Marshall (19h–06h) só escolhendo aqui. Quem coletou primeiro antes das 19h é T2, das 19h às 21:35 '
+                          'Marshall, a partir das 21:36 T3; o Marshall conta no T2 até 21:59 e no T3 a partir das 22h.')
         esc = escala()
         e = ESCALAS[esc]
-        st.caption(f'**{esc}** · {e["horas"][0]}h → {e["fim"]:02d}h · {agora_local().strftime("%d/%m %H:%M")}')
+        st.caption(f'**{e["nome"]}** · {rotulo_horario(esc)} · {agora_local().strftime("%d/%m %H:%M")}')
         if config.DEMO:
             st.warning('Modo DEMO: dados de exemplo, sem o banco.')
         ok, texto, _ = coletor_info()
         (st.success if ok else st.error)(f'Coletor: {texto}', icon='🔄' if ok else '⚠️')
-        st.selectbox('Ler o banco a cada', intervalo.OPCOES_MIN, index=intervalo.OPCOES_MIN.index(intervalo.minutos()),
+        st.selectbox('Atualização', intervalo.OPCOES_MIN, index=intervalo.OPCOES_MIN.index(intervalo.minutos()),
                      format_func=lambda m: f'{m} min', key='intervalo_min', on_change=_salvar_intervalo,
                      help='De quanto em quanto tempo o coletor lê o Manhattan. Vale para todos que usam o painel. '
                           'Intervalo maior = menos peso no banco, números menos frescos. A tela se redesenha a cada 30 s '

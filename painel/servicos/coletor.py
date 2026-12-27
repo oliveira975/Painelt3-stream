@@ -174,7 +174,7 @@ def _mesclar(s, modelo, esc, turno, chave, linhas, maximos=(), trocar=()):
 
 def ler_turno(esc):
     e = ESCALAS[esc]
-    v = ranking.ranking_turno(e['inicio'], e['fim'])
+    v = ranking.ranking_turno(e['inicio'], e['fim'], ini_m=e.get('ini_min', 0), esc=esc)
     turno = v['turno']['inicio'][:10]
     horas_turno = ESCALAS[esc]['horas']
     mh, meia, ult = [], [], []
@@ -218,8 +218,8 @@ def _sync_turno(esc, v, turno, horas_turno):
     # Produção: a QUERY_HOURLY do Dashboard Produção é a principal (sem ela, a soma dos operadores)
     fonte = 'manhattan'
     try:
-        ini, fim = ranking.janela_dados(ESCALAS[esc]['inicio'], ESCALAS[esc]['fim'])
-        dash = ranking.producao_hora(ini, min(fim, agora_local()))
+        ini, fim = ranking.janela_dados(ESCALAS[esc]['inicio'], ESCALAS[esc]['fim'], ini_m=ESCALAS[esc].get('ini_min', 0))
+        dash = ranking.producao_hora(ini, min(fim, agora_local()), ranking.filtro_turno(esc, ini))
         estado['erros'].pop('producao_hora_' + esc, None)
         linhas = [{'divisao': d, 'hora': h, 'pecas': p} for d in DIVS for h, p in dash.get(d, {}).items() if h in horas_turno]
         if any(l['pecas'] for l in linhas):

@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timedelta
 
 from .manhattan.consultas import agora_local
-from .turno import ESCALAS
+from .turno import ESCALAS, inicio_min
 
 DIVS = ['FTW', 'APP/HDW', 'ECOM']
 NOME = {'FTW': 'Footwear', 'APP/HDW': 'Apparel', 'ECOM': 'E-commerce'}
@@ -21,8 +21,10 @@ ANDARES = ['MT', 'M1', 'M2', 'M3']
 TAXA_PADRAO = {'APP/HDW': 220, 'FTW': 160, 'ECOM': 120}   # peças por pessoa por hora
 LIMITE_TELA = {'FTW': 0, 'APP/HDW': 0, 'ECOM': 0}
 QUARTOS = ['00', '15', '30', '45']
-PCTS_PADRAO = {'T1': {'11': 0}, 'T2': {'19': 0}, 'T3': {'22': 50, '00': 50, '01': 50, '05': 50}}
-JANTA = {'T1': '11', 'T2': '19', 'T3': '00'}
+# T3 começa às 21:36: a hora 21 tem só 24 min (40%). Marshall (19h–06h): janta à 00h como o T3.
+PCTS_PADRAO = {'T1': {'11': 0}, 'T2': {'19': 0}, 'T3': {'21': 40, '22': 50, '00': 50, '01': 50, '05': 50},
+               'MARSHALL': {'00': 50, '01': 50, '05': 50}}
+JANTA = {'T1': '11', 'T2': '19', 'T3': '00', 'MARSHALL': '00'}
 
 
 def num(v):
@@ -141,7 +143,7 @@ def fracao_do_turno(esc, agora=None):
     a = agora or agora_local()
     e = ESCALAS[esc]
     m = a.hour * 60 + a.minute
-    ini, fim = e['inicio'] * 60, e['fim'] * 60
+    ini, fim = inicio_min(esc), e['fim'] * 60
     dentro = ini <= m < fim if ini < fim else (m >= ini or m < fim)
     dur = ((fim - ini) % 1440) or 1440
     return ((m - ini) % 1440) / dur if dentro else 1

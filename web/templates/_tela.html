@@ -1,0 +1,3 @@
+{% from '_blocos.html' import bl with context %}
+{% if coletor_aviso and usa_coletor %}<div class="alerta">{{ coletor_aviso }}</div>{% endif %}
+{% for b in blocos %}{{ bl(b) }}{% endfor %}

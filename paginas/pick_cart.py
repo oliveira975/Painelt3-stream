@@ -1,58 +1,14 @@
 # -*- coding: utf-8 -*-
 """Pick cart: tarefas de picking In Progress e Ready For Assignment com pick cart. Também usado no Multinível
 (só as tarefas com coleta em mais de um andar) e no BY ORDER / Persona (só os carrinhos desse tipo)."""
-import re
-
 import pandas as pd
 import streamlit as st
 
 from painel import calculos as C
 
-from . import comum
+from . import cartoes_html, comum
 
-STATUS = ['Ready For Assignment', 'In Progress']
-CURTO = {'Ready For Assignment': 'Ready', 'In Progress': 'In Progress'}
-SLOTS_CARRINHO = 6
-MAX_COLUNAS = 9   # colunas de slot na tabela (o carrinho usa 6; até 9 com slot extra)
-
-
-def tipo_de(t):
-    l = t.get('totes') or []
-    caixa = any(c.get('olpn') and c.get('olpn') != c.get('tote') for c in l)
-    tote = any(not c.get('olpn') or c.get('olpn') == c.get('tote') for c in l)
-    return 'Misto' if caixa and tote else ('B2B' if caixa else ('B2C' if tote else ''))
-
-
-def ordem_slots(totes):
-    """Slots em dois dígitos (01…06); repetido, sem slot ou fora de 1–60 entra depois do último (ou a partir do 01, se o carrinho não tem slot nenhum)."""
-    usados, certos, extras = set(), [], []
-    for c in totes:
-        s = str(c.get('slot') or '').strip()
-        n = int(s) if s.isdigit() else 0
-        if 1 <= n <= 60 and n not in usados:
-            usados.add(n)
-            certos.append((n, c))
-        else:
-            extras.append(c)
-    certos.sort(key=lambda x: x[0])
-    # nenhum slot no banco: numera 01, 02… na ordem; senão os sem slot vão depois do último
-    prox = 1 if not certos else max([SLOTS_CARRINHO] + [n for n, _ in certos]) + 1
-    out = [(f'{n:02d}', c, '') for n, c in certos]
-    for c in extras:
-        out.append((f'{prox:02d}', c, str(c.get('slot') or '').strip() or 'sem slot'))
-        prox += 1
-    return out
-
-
-def fora_do_padrao(c):
-    v = str(c.get('tote') or '').strip().upper()
-    if re.fullmatch(r'[TP]\d{8,10}', v) or v.startswith('TB'):
-        return ''
-    if c.get('olpn') and c.get('olpn') != c.get('tote') and re.fullmatch(r'[A-Z]\d{10,18}', v):
-        return ''
-    if re.fullmatch(r'\d{18,22}', v):
-        return 'oLPN sem Cross Reference'
-    return 'Planned container fora do padrão'
+from painel.pickcart import CURTO, MAX_COLUNAS, SLOTS_CARRINHO, STATUS, fora_do_padrao, ordem_slots, tipo_de  # noqa: F401
 
 
 def tela(modo='', chave=''):
@@ -151,14 +107,13 @@ def tela(modo='', chave=''):
         df = df.drop(columns=['Outros'])
     ordem = ['Andar', 'Tarefa', 'Status', 'Current user', 'Pick cart', 'Tempo', 'Totes'] + slots_cols
     df = df[ordem + [c for c in df.columns if c not in ordem]]
-    largura = 200 if com_coleta else 145   # px: cabe o código inteiro (14 dígitos + ⚠ ✓ *)
-    comum.tabela(df, column_config={**{c: st.column_config.TextColumn(c, width=largura) for c in slots_cols},
-                                    'Tarefa': st.column_config.TextColumn(pinned=True),
-                                    'Pick cart': st.column_config.TextColumn(pinned=True),
-                                    'Totes': st.column_config.NumberColumn(width='small')})
+    # na tela: totes dois por linha (slot | planned container), como no front React; o CSV continua uma coluna por slot
+    cartoes_html.pick_cart(tarefas, lambda t: ordem_slots(t.get('totes') or []), com_coleta, com_aviso, busca)
     comum.baixar_csv(df, 'pick_cart' + ('_' + modo if modo else ''))
-    st.caption('Uma coluna por slot. * = slot repetido ou fora do carrinho no banco (foi para o próximo slot livre). ✓ = já coletado.' + (' Depois do tote: os andares que ainda faltam coletar.' if com_coleta else '') + ' Tempo: PICK desde a última atualização da tarefa; '
-               'as outras desde a criação da oLPN mais velha (🟢 até 5h, 🟡 até 8h, 🔴 mais).')
+    st.caption('Totes dois por linha, na ordem do slot. Amarelo = tote; contorno tracejado = Cross Reference do oLPN (passe o mouse para ver o oLPN); '
+               '⚠ = planned container fora do padrão; slot sublinhado = repetido ou fora do carrinho no banco (foi para o próximo slot livre); '
+               'riscado = já coletado.' + (' Depois do tote: os andares que ainda faltam coletar (✓ = coletado).' if com_coleta else '')
+               + ' Tempo: PICK desde a última atualização da tarefa; as outras desde a criação da oLPN mais velha (verde até 5h, amarelo até 8h, vermelho mais).')
 
 
 @st.fragment(run_every=comum.ATUALIZA_S)

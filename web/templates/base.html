@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Painel T3{% endblock %} · Painel T3</title>
+  <script>
+    (function () {
+      var t = localStorage.getItem('painel_tema');
+      if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t;
+      if (localStorage.getItem('painel_menu') === 'recolhido') document.documentElement.dataset.menu = 'recolhido';
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/tema.css?v=6">
+  <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+</head>
+<body>
+  <aside class="lateral" aria-label="Menu">
+    <a class="marca" href="/visao">
+      {% if logo %}
+        <img class="marca-logo" src="{{ logo }}" alt="Logo">
+      {% else %}
+        <span class="marca-selo">T3</span>
+      {% endif %}
+      <span class="marca-txt"><b>Painel T3</b><small>Mezanino</small></span>
+    </a>
+    <button class="recolher-menu" type="button" data-recolher-menu aria-label="Recolher ou expandir o menu" title="Recolher / expandir o menu">
+      {{ icone('recolher', 18) }}
+    </button>
+
+    <nav class="nav">
+      {% for grupo, itens in menu %}
+        <div class="nav-grupo">
+          <span class="nav-titulo">{{ grupo }}</span>
+          {% for nome, chave, ic in itens %}
+            {% set pronta = chave in PRONTAS %}
+            <a class="nav-item {{ 'ativo' if chave == ativa }} {{ '' if pronta else 'pendente' }}"
+               href="{{ '/' ~ chave if pronta else '/em-breve/' ~ chave }}" title="{{ nome }}" {% if chave == ativa %}aria-current="page"{% endif %}>
+              {{ icone(ic) }}<span>{{ nome }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </nav>
+
+    {% if demo %}<div class="lateral-rodape"><span class="demo" title="Dados de exemplo">Dados de exemplo</span></div>{% endif %}
+  </aside>
+
+  <div class="principal">
+    <header class="barra">
+      <button class="barra-menu" type="button" aria-label="Abrir o menu" aria-expanded="false" data-abre-menu>{{ icone('menu', 20) }}</button>
+      <div class="barra-titulo">
+        <h1>{% block h1 %}{% endblock %}</h1>
+        <span class="barra-sub">{{ 'Marshall' if esc == 'MARSHALL' else esc }} · {{ faixa }} · <span data-relogio>{{ agora }}</span></span>
+      </div>
+      <div class="barra-acoes">
+        <div class="seg seg-turno" role="radiogroup" aria-label="Turno">
+          {% for t in turnos %}
+            <label><input type="radio" name="turno" value="{{ t }}" data-turno {% if t == turno_escolhido %}checked{% endif %}><span>{{ 'Auto' if t == 'Automático' else ('Marshall' if t == 'MARSHALL' else t) }}</span></label>
+          {% endfor %}
+        </div>
+        <div id="status" data-parcial="/parcial/status" data-cada="30">{% include '_status.html' %}</div>
+        <label class="atualizacao" title="De quanto em quanto tempo o coletor lê o banco. Vale para todos que usam o painel.">
+          <span>Atualização</span>
+          <select data-intervalo aria-label="Atualização">
+            {% for m in intervalos %}<option value="{{ m }}" {% if m == intervalo %}selected{% endif %}>{{ m }} min</option>{% endfor %}
+          </select>
+        </label>
+        <button class="botao" type="button" data-ler-agora title="Lê o Manhattan agora, sem esperar a próxima leitura">
+          {{ icone('atualizar', 16) }}<span class="botao-txt">Ler agora</span>
+        </button>
+        <button class="botao-icone" type="button" data-tema-botao title="Tema claro/escuro" aria-label="Tema claro/escuro">{{ icone('lua', 18) }}</button>
+      </div>
+    </header>
+
+    <main class="conteudo">
+      {% block conteudo %}{% endblock %}
+    </main>
+  </div>
+  <div class="veu" data-fecha-menu></div>
+
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
+  <script src="/static/app.js?v=5"></script>
+</body>
+</html>
