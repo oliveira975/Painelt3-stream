@@ -107,7 +107,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | | Notificações | Situações que pedem ação agora (tarefas paradas, carrinhos antigos, sem tela…). |
 | Análise | Ranking Top 10 | Cartaz do Top 10 por divisão, pronto para imprimir. |
 | | Análise | Ritmo do turno contra a meta, hora a hora. |
-| | Produtividade | Cartaz hora a hora por divisão: peças no turno, pickers, média H/h, melhor hora, medalhas e o símbolo da faixa de cada hora. |
+| | Produtividade | Cartaz hora a hora por divisão: peças no turno, pickers, média H/h, melhor hora, medalhas e o símbolo da faixa de cada hora. Por operador: horas trabalhadas (estimadas pelos bipes), ocupação, ritmo e efetividade contra a meta por hora. |
 | | Pickers por andar | Quem está bipando em cada andar. |
 | | Prioridades | Lista de tarefas colada, conferida no banco a cada 3 min. Montada a WRPICK, segue a oLPN até a PICK: mostra a PICK, o pick cart number, o usuário e o status da PICK. |
 | Ferramentas | Container, Multinível, Endereços, Caixas | Buscas no banco, carrinhos multinível, ocorrências de endereço com foto, estoque de caixas. |
@@ -115,6 +115,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | Putwall | Resource batch, Batchs, Consolidação, WRPICK Ready, Rastreio de tote | Batches abertos, totes de cada batch, WRPICK paradas em Ready, onde está cada tote. |
 | Configurar | Meta do turno | Meta por divisão e quanto cada hora cobra da meta. |
 | Configurar | Conferir efetividade | Confere se o banco tem o ponto do Labor, o tempo-padrão e as bipagens, para a futura visão de efetividade do colaborador. Só leitura. |
+| Configurar | Produtividade por transação | O cartaz da Produtividade para a transaction escolhida (lista com todas as do dia, de qualquer turno), no turno ou num horário escolhido (ex.: das 19h às 06h), lido do banco na hora. Só leitura. |
 
 ![Pick cart](docs/pick-cart.png)
 

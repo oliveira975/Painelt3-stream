@@ -4,7 +4,7 @@ legenda das faixas com os símbolos do Power BI e o ranking com medalhas, uma co
 from html import escape
 
 from painel import calculos as C
-from painel.produtividade import FAIXAS, faixa
+from painel.produtividade import COLUNAS_EFET, FAIXAS, faixa
 
 COR_DIV = {'APP/HDW': ('#4b2a9e', '#3a1f85'), 'FTW': ('#1463c8', '#0d4fa8'), 'ECOM': ('#e8125f', '#c90d50')}
 # símbolos das faixas (abaixo, perto, na meta, acima), iguais aos do Power BI e do site
@@ -71,7 +71,14 @@ def _n(v):
     return '—' if v is None else C.fmt(int(round(v)))
 
 
-def cartaz(div, df_todos, df_tela, data_txt):
+def _efet(coluna, v):
+    if v is None or v != v:
+        return '<td class="v px-vazio">·</td>'
+    txt = f'{v:.1f} h'.replace('.', ',') if coluna == 'Horas trab.' else f'{int(v)}%'
+    return f'<td class="v">{"<b>" + txt + "</b>" if coluna == "Efetividade %" else txt}</td>'
+
+
+def cartaz(div, df_todos, df_tela, data_txt, titulo='', sub='Produtividade hora a hora', periodo=''):
     """df_todos: todos os operadores (para os totais); df_tela: as linhas mostradas (Todos / Top 10 / Top 20)."""
     cols = [c for c in df_todos.columns if c.endswith('h') and c[:-1].isdigit()]
     tot_hora = {c: float(df_todos[c].fillna(0).sum()) for c in cols}
@@ -82,6 +89,7 @@ def cartaz(div, df_todos, df_tela, data_txt):
     legenda = ''.join(f'<span>{SIM[i]}{"&gt; " + C.fmt(mn - 1) if mx is None else C.fmt(mn) + " – " + C.fmt(mx)}</span>'
                       for i, (mn, mx, _, _) in enumerate(FAIXAS.get(div, [])))
 
+    efet = [c for c in COLUNAS_EFET if c in df_tela.columns]
     linhas = []
     for i, r in enumerate(df_tela.itertuples(index=False)):
         r = dict(zip(df_tela.columns, r))
@@ -97,16 +105,16 @@ def cartaz(div, df_todos, df_tela, data_txt):
         linhas.append(f'<tr><td><span class="pos {"m" + str(i + 1) if i < 3 else ""}">{i + 1}</span>'
                       f'<span class="nome" title="{escape(str(r["Operador"]))}">{escape(nome_bonito(r["Operador"]))}</span>'
                       + (f'<span class="media">{_n(med)}/h</span>' if med == med and med is not None else '')
-                      + '</td>' + ''.join(celulas) + f'<td class="t">{_n(r["Total"])}</td></tr>')
+                      + '</td>' + ''.join(celulas) + f'<td class="t">{_n(r["Total"])}</td>' + ''.join(_efet(c, r[c]) for c in efet) + '</tr>')
     cor, cor2 = COR_DIV.get(div, ('#444', '#333'))
     return (CSS + f'<div class="prodx"><section class="px-coluna" style="--c:{cor};--c2:{cor2}">'
-            f'<div class="cab"><h2>{escape(C.NOME.get(div, div).upper())}</h2><small>Produtividade hora a hora<br>Turno de {escape(data_txt)}</small></div>'
-            f'<div class="resumo"><div><span>Peças no turno</span><b class="num">{_n(total)}</b></div>'
+            f'<div class="cab"><h2>{escape((titulo or C.NOME.get(div, div)).upper())}</h2><small>{escape(sub)}<br>{escape(f'{data_txt} · {periodo}' if periodo else f'Turno de {data_txt}')}</small></div>'
+            f'<div class="resumo"><div><span>Peças no {"período" if periodo else "turno"}</span><b class="num">{_n(total)}</b></div>'
             f'<div><span>Pickers</span><b class="num">{_n(len(df_todos))}</b></div>'
             f'<div><span>Média H/h</span><b class="num">{_n(media)}</b></div>'
             f'<div><span>Melhor hora</span><b class="num">{melhor or "—"}</b></div></div>'
             + (f'<div class="px-legenda">{legenda}</div>' if legenda else '')
-            + '<table><thead><tr><th class="u">Picker</th>' + ''.join(f'<th>{c}</th>' for c in cols) + '<th>Total</th></tr></thead>'
+            + '<table><thead><tr><th class="u">Picker</th>' + ''.join(f'<th>{c}</th>' for c in cols) + '<th>Total</th>' + ''.join(f'<th>{c.replace(" %", "")}</th>' for c in efet) + '</tr></thead>'
             f'<tbody>{"".join(linhas)}</tbody>'
-            '<tfoot><tr><td>Total</td>' + ''.join(f'<td>{_n(tot_hora[c])}</td>' for c in cols) + f'<td class="t">{_n(total)}</td></tr></tfoot>'
+            '<tfoot><tr><td>Total</td>' + ''.join(f'<td>{_n(tot_hora[c])}</td>' for c in cols) + f'<td class="t">{_n(total)}</td>' + '<td></td>' * len(efet) + '</tr></tfoot>'
             '</table></section></div>')

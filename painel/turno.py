@@ -6,7 +6,7 @@ Quem é de qual turno sai da primeira coleta da pessoa desde as 15h (ver CLASSES
   antes das 19h = T2 · das 19h às 21:35 = Marshall · a partir das 21:36 = T3.
 O T2 conta o T2 e o Marshall até 21:59:59; o T3 conta o T3 desde 21:36 e todo mundo a partir das 22h;
 o Marshall conta só o Marshall, das 19h às 06h."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from .manhattan.consultas import agora_local
 
@@ -81,6 +81,20 @@ def escala_do_relogio(agora=None, folga=FOLGA_TROCA):
     a = agora or agora_local()
     m = (a.hour * 60 + a.minute - folga) % 1440
     return 'T1' if 360 <= m < 900 else 'T2' if 900 <= m < 1320 else 'T3'
+
+
+def fim_do_turno(esc, data):
+    """Data e hora em que o turno que começou no dia `data` acaba."""
+    e = ESCALAS[escala(esc)]
+    d = datetime.strptime(data, '%Y-%m-%d')
+    return d + timedelta(hours=e['fim'] + (24 if e['fim'] <= e['inicio'] else 0))
+
+
+def janela_refeicao(esc, data):
+    """(de, até) em que uma pausa longa é a refeição: de 1 h antes a 2 h depois da hora dela (11h, 19h ou 00h)."""
+    e = ESCALAS[escala(esc)]
+    h = datetime.strptime(data, '%Y-%m-%d') + timedelta(hours=e['janta'] + (24 if e['janta'] < e['inicio'] else 0))
+    return h - timedelta(hours=1), h + timedelta(hours=2)
 
 
 def _na_faixa(m, ini, fim):

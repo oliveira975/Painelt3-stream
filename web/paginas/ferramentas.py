@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Ferramentas e Configurar: Container, Endereços, Caixas, Meta do turno e Conferir efetividade."""
+"""Ferramentas e Configurar: Container, Endereços, Caixas, Meta do turno, Conferir efetividade e Produtividade por transação."""
 from painel import calculos as C
 from painel import config, servico
 from painel import efetividade as EF
 from painel import enderecos as EN
+from painel import produtividade as PD
+from painel import produtividade_html as PH
+from painel import produtividade_transacao as PT
 from painel.manhattan.consultas import agora_local
+from painel.manhattan.ranking import horas_entre
 from painel.turno import ESCALAS, rotulo_horario, turno_da_meta
 
 from .. import blocos as B
 from .. import dados as D
 from . import acao, tela
+from .analise import MOSTRAR, linhas_cores
 
 # ------------------------------------------------------------------ Container
 
@@ -302,3 +307,40 @@ def t_efetividade(p):
             blocos.append(B.secao(tit, B.tabela(d[k], csv='efetividade_' + k, compacta=True)))
     blocos.append(B.nota('Mande uma captura desta tela (ou os CSV) para definir a visão de efetividade com o que existe no banco.'))
     return {'topo': topo, 'blocos': blocos}
+
+
+# ------------------------------------------------------------------ Produtividade por transação
+
+
+@tela('produtividade-transacao', 'Produtividade por transação', cada=0, coletor=False)
+def t_produtividade_transacao(p):
+    esc = p.esc
+    datas = PT.datas(esc)
+    ops_data = [(d, f'{d[8:10]}/{d[5:7]}/{d[:4]}' + (' (atual)' if d == datas[0] else '')) for d in datas]
+    data = B.escolha(p.q, 'data', ops_data, datas[0])
+    div = B.escolha(p.q, 'div', PT.DIVISOES, PT.TODAS)
+    so = B.escolha(p.q, 'top', MOSTRAR, 'Todos')
+    das, ate = B.escolha(p.q, 'das', PT.HORAS, ''), B.escolha(p.q, 'ate', PT.HORAS, '')
+    inicio, fim, livre = PT.periodo(esc, data, das, ate)
+    f_data = B.f_select('data', ops_data, data, 'Dia', recarrega=True)   # a lista de transactions muda com o dia
+    try:
+        ops, tr = PT.opcoes(PT.transacoes(data), p.get('tr')[:100])
+        linhas = PT.operador_hora(esc, data, tr, das, ate) if tr else []
+    except Exception as e:  # noqa: BLE001
+        return {'filtros': [f_data], 'blocos': [B.aviso(f'Erro ao consultar o banco: {e}', 'ruim')]}
+    if not ops:
+        return {'filtros': [f_data], 'blocos': [B.aviso('Nenhuma transaction neste dia.')]}
+    filtros = [f_data, B.f_select('das', PT.HORAS, das, 'Das'), B.f_select('ate', PT.HORAS, ate, 'Até'),
+               B.f_select('tr', ops, tr, 'Transaction'), B.f_seg('div', PT.DIVISOES, div), B.f_seg('top', MOSTRAR, so)]
+    blocos = [B.nota('Peças por operador em cada hora na transaction escolhida. Consulta o banco na hora, só leitura. "Todas" soma tudo, '
+                     'inclusive peças sem pedido ou sem divisão. Os símbolos das divisões são as faixas do picking. Com horário escolhido, conta todo '
+                     'mundo que trabalhou nele, de qualquer turno; antes das 06h é a madrugada do dia seguinte.')]
+    todos = PD.tabela_div(div, linhas, horas_entre(inicio, fim))
+    if todos is None:
+        return {'filtros': filtros, 'blocos': blocos + [B.aviso(PT.sem_pecas(inicio))]}
+    df = todos if so == 'Todos' else todos.head(int(so))
+    csv = f'produtividade_{tr}_{div.replace("/", "-")}_{data}'.replace(' ', '_')
+    blocos += [B.html(PH.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}', titulo=dict(PT.DIVISOES)[div], sub=tr,
+                             periodo=PT.rotulo(inicio, fim) if livre else '')),
+               B.detalhes('Tabela com as cores (exportar CSV)', B.tabela(linhas_cores(div, df), csv=csv, compacta=True), id='ptr_tabela')]
+    return {'filtros': filtros, 'blocos': blocos}

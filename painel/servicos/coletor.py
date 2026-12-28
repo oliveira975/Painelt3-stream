@@ -20,7 +20,7 @@ from .. import config, intervalo
 from ..db import sessao_local
 from ..manhattan import carrinhos, consolidacao, ranking, telas
 from ..manhattan.consultas import agora_local, iso
-from ..models_local import (LaborHora, LaborPlan, ManhattanHora, MeiaHora, Painel, ProducaoHora, Top10,
+from ..models_local import (LaborHora, LaborPlan, ManhattanHora, MeiaHora, Painel, ProducaoHora, TempoOperador, Top10,
                             Top10Hora, TarefasMontar, UltimoBip, UsersHora)
 from ..turno import DIVS, ESCALAS, TURNOS_DASHBOARD, dentro_do_turno, escala_do_relogio, turno_atual
 from . import ecom_ready
@@ -192,6 +192,8 @@ def ler_turno(esc):
                 meia.append({'divisao': ranking.NOME_DIV[divisao], 'slot': l['slot'], 'operadores': l['operadores'], 'pecas': l['pecas']})
     with sessao_local() as s:
         _mesclar(s, ManhattanHora, esc, turno, ('divisao', 'operador', 'hora'), mh, maximos=('pecas',))
+        _mesclar(s, TempoOperador, esc, turno, ('operador',), [{'operador': u, **x} for u, x in v['tempos'].items()],
+                 trocar=('primeiro', 'ultimo', 'lido_em', 'seg_coletando', 'seg_refeicao'))
         _mesclar(s, MeiaHora, esc, turno, ('divisao', 'slot'), meia, maximos=('operadores', 'pecas'))
         _mesclar(s, UltimoBip, esc, turno, ('divisao', 'operador'), ult, maximos=('pecas',), trocar=('ultimo', 'andar'))
     # O agente só gravava durante o turno (o Dashboard Produção devolvia outra coisa depois). Aqui as consultas

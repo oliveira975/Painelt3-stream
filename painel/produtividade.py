@@ -1,8 +1,14 @@
 # -*- coding: utf-8 -*-
 """Faixas de cor da produtividade por hora (Power BI "Produtividade Picking"). Usado pelo Streamlit e pela web."""
 import re
+from datetime import datetime
 
 import pandas as pd
+
+from .calculos import TAXA_PADRAO
+from .manhattan.consultas import agora_local
+from .manhattan.ranking import PARADO_MIN, pausa_refeicao
+from .turno import fim_do_turno, janela_refeicao
 
 # Faixas de cor da produtividade por hora (Power BI "Produtividade Picking")
 FAIXAS = {
@@ -68,3 +74,58 @@ def faixa(div, v):
         if v >= mn and (mx is None or v <= mx):
             return i
     return None
+
+
+# ------------------------------------------------------------------ efetividade do operador
+
+REFEICAO_MIN = 60         # a refeição desconta até 1 h
+REFEICAO_APOS_MIN = 360   # sem pausa de refeição nos bipes: desconta 1 h de quem ficou mais de 6 h
+MINIMO_MIN = 30           # com menos tempo que isso a porcentagem não diz nada
+COLUNAS_EFET = ['Horas trab.', 'Ocupação %', 'Ritmo %', 'Efetividade %']
+NOTA_EFET = ('Efetividade = ocupação × ritmo = peças ÷ (horas trabalhadas × meta por hora). Horas trabalhadas: do primeiro bipe até agora (turno '
+             'encerrado: até o último bipe), menos a refeição (estimativa, sem o ponto). Refeição: a pausa de 30 min ou mais perto das 11h (T1), '
+             '19h (T2) ou 00h (T3 e Marshall), até 1 h; sem essa pausa, 1 h para quem passou de 6 h. Ocupação: tempo coletando ÷ horas trabalhadas; '
+             'mais de 10 min sem bipar conta como parado. Ritmo: peças por hora coletando ÷ meta (Apparel 220, Footwear 160, E-commerce 120). '
+             'Quem coletou em mais de uma divisão tem a mesma efetividade em todas: cada peça conta pela meta da divisão dela.')
+
+
+def _minutos(t, esc, data, ao_vivo):
+    """(trabalhados, coletando) em minutos. ao_vivo: o tempo depois do último bipe também conta, até a última leitura."""
+    primeiro, ultimo, lido = (datetime.fromisoformat(t[c]) for c in ('primeiro', 'ultimo', 'lido_em'))
+    coletando, refeicao, fim = t['seg_coletando'] / 60, t['seg_refeicao'], ultimo
+    if ao_vivo and lido > ultimo:
+        fim = lido
+        parado = (lido - ultimo).total_seconds() / 60
+        if parado <= PARADO_MIN:
+            coletando += parado
+        refeicao = max(refeicao, pausa_refeicao(ultimo, lido, janela_refeicao(esc, data)))
+    presente = (fim - primeiro).total_seconds() / 60
+    desconto = min(refeicao / 60, REFEICAO_MIN) if refeicao else (REFEICAO_MIN if presente > REFEICAO_APOS_MIN else 0)
+    return max(presente - desconto, coletando), coletando   # sem pausa nos bipes, o tempo coletando é o mínimo trabalhado
+
+
+def efetividade(linhas_mh, tempos, esc, data, agora=None):
+    """{operador: {coluna: valor}} da pessoa no turno inteiro, somando as divisões."""
+    meta_min = {}   # minutos que as peças da pessoa levariam no ritmo da meta
+    for r in linhas_mh:
+        if TAXA_PADRAO.get(r['divisao']):
+            meta_min[r['operador']] = meta_min.get(r['operador'], 0) + r['pecas'] / TAXA_PADRAO[r['divisao']] * 60
+    ao_vivo = (agora or agora_local()) < fim_do_turno(esc, data)
+    out = {}
+    for u, meta in meta_min.items():
+        t = tempos.get(u)
+        if not t:
+            continue
+        trab, coletando = _minutos(t, esc, data, ao_vivo)
+        if trab < MINIMO_MIN or coletando <= 0:
+            continue
+        out[u] = dict(zip(COLUNAS_EFET, (round(trab / 60, 1), round(coletando / trab * 100), round(meta / coletando * 100),
+                                         round(meta / trab * 100))))
+    return out
+
+
+def com_efetividade(df, efet):
+    """A tabela da divisão com as colunas da efetividade (sem dados de tempo, volta igual)."""
+    if df is None or not any(o in efet for o in df['Operador']):
+        return df
+    return df.assign(**{c: [efet.get(o, {}).get(c) for o in df['Operador']] for c in COLUNAS_EFET})

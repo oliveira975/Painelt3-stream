@@ -93,6 +93,21 @@ class ManhattanHora(BaseLocal):
     pecas: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class TempoOperador(BaseLocal):
+    """Tempo de cada operador no turno pelos bipes (base da efetividade na Produtividade)."""
+    __tablename__ = 'tempo_operador'
+    __table_args__ = (UniqueConstraint('escala', 'data_turno', 'operador'),)
+    id: Mapped[int] = _id()
+    escala: Mapped[str] = mapped_column(String(10))
+    data_turno: Mapped[str] = mapped_column(String(10), index=True)
+    operador: Mapped[str] = mapped_column(String(80))
+    primeiro: Mapped[str] = mapped_column(String(19))   # primeiro e último bipe do turno (horário local)
+    ultimo: Mapped[str] = mapped_column(String(19))
+    lido_em: Mapped[str] = mapped_column(String(19))    # até quando o banco foi lido: o "agora" do turno em andamento
+    seg_coletando: Mapped[int] = mapped_column(Integer, default=0)   # sem os intervalos longos entre bipes
+    seg_refeicao: Mapped[int] = mapped_column(Integer, default=0)    # maior pausa longa no horário da refeição
+
+
 class MeiaHora(BaseLocal):
     __tablename__ = 'meia_hora'
     __table_args__ = (UniqueConstraint('escala', 'data_turno', 'divisao', 'slot'),)
@@ -261,4 +276,4 @@ class RegistroPosicao(BaseLocal):
     criado_em: Mapped[datetime] = mapped_column(DateTime, default=agora)
 
 
-TURNO = [ProducaoHora, Meta, Top10, Top10Hora, UsersHora, ManhattanHora, MeiaHora, UltimoBip]
+TURNO = [ProducaoHora, Meta, Top10, Top10Hora, UsersHora, ManhattanHora, TempoOperador, MeiaHora, UltimoBip]

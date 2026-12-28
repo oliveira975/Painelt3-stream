@@ -274,6 +274,27 @@ def t_analise(p):
 MOSTRAR = [('Todos', 'Todos'), ('10', 'Top 10'), ('20', 'Top 20')]
 
 
+def linhas_cores(div, df):
+    """Linhas da tabela por operador, com a cor da faixa em cada hora."""
+    cols_h = [c for c in df.columns if c.endswith('h') and c[:-1].isdigit()]
+    linhas = []
+    for r in df.to_dict('records'):
+        l = {'Operador': r['Operador']}
+        for c in cols_h:
+            v = r[c]
+            v = None if v != v else v
+            fx = PD.faixa(div, v)
+            l[c] = B.cel(round(v) if v else '', '' if fx is None else f'f{fx}')
+        l['Total'] = B.cel(int(r['Total']), forte=True)
+        m = r['Média/h']
+        l['Média/h'] = '' if m != m else round(m)
+        for c in PD.COLUNAS_EFET:
+            if c in df.columns:
+                l[c] = '' if r[c] is None or r[c] != r[c] else r[c]
+        linhas.append(l)
+    return linhas
+
+
 @tela('produtividade', 'Produtividade', cada=60)
 def t_produtividade(p):
     esc = p.esc
@@ -294,7 +315,7 @@ def t_produtividade(p):
     prod = {}
     for r in servico.producao_hora(esc, data):
         prod.setdefault(r['divisao'], {})[r['hora']] = r['pecas']
-    todos = PD.tabela_div(div, mh, horas)
+    todos = PD.com_efetividade(PD.tabela_div(div, mh, horas), PD.efetividade(mh, servico.tempo_operador(esc, data), esc, data))
     df = None if todos is None else (todos if so == 'Todos' else todos.head(int(so)))
     blocos = [B.nota('Peças por operador em cada hora (Activity Tracking gravado pelo coletor), no cartaz do site. Símbolos pelas faixas '
                      'do Power BI: ◆ abaixo · ▲ perto · ● verde na meta · ● preto acima.')]
@@ -304,23 +325,11 @@ def t_produtividade(p):
         tot_div = sum((prod.get(div) or {}).values())
         # cartaz como no site: resumo, legenda das faixas, ranking com medalhas e o Total em preto
         blocos.append(B.html(PH.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}')))
+        blocos.append(B.nota(PD.NOTA_EFET if 'Efetividade %' in df.columns else 'Este turno não tem a efetividade: ela é gravada pelo coletor a partir desta versão.'))
         if tot_div:
             blocos.append(B.nota(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).'))
-        cols_h = [c for c in df.columns if c.endswith('h') and c[:-1].isdigit()]
-        linhas = []
-        for r in df.to_dict('records'):
-            l = {'Operador': r['Operador']}
-            for c in cols_h:
-                v = r[c]
-                v = None if v != v else v
-                fx = PD.faixa(div, v)
-                l[c] = B.cel(round(v) if v else '', '' if fx is None else f'f{fx}')
-            l['Total'] = B.cel(int(r['Total']), forte=True)
-            m = r['Média/h']
-            l['Média/h'] = '' if m != m else round(m)
-            linhas.append(l)
         blocos.append(B.detalhes('Tabela com as cores (exportar CSV)',
-                                 B.tabela(linhas, csv=f'produtividade_{div.replace("/", "-")}_{data}', compacta=True), id='prod_tabela'))
+                                 B.tabela(linhas_cores(div, df), csv=f'produtividade_{div.replace("/", "-")}_{data}', compacta=True), id='prod_tabela'))
     form = B.form([B.campo('hidden', 'data', valor=data),
                    B.campo('select', 'div', 'Divisão', div, [(d, C.NOME[d]) for d in ['APP/HDW', 'FTW', 'ECOM']]),
                    B.campo('textarea', 'txt', 'Tabela', placeholder='Cole aqui a matriz copiada do Power BI', linhas=7)],

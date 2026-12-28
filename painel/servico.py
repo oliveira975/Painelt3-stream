@@ -12,7 +12,7 @@ from .db import sessao_local
 from .manhattan import buscas
 from .manhattan.cache import esquecer
 from .models_local import (Cartaz, EstoqueCaixas, ManhattanHora, Meta, MetaHoras, Oculto, Painel, Pessoa, ProdPicker,
-                           ProducaoHora, RegistroPosicao, Top10, Top10Hora, agora)
+                           ProducaoHora, RegistroPosicao, TempoOperador, Top10, Top10Hora, agora)
 from .servicos import coletor
 from .servicos.estado import estado_turno
 from .turno import DIVS, ESCALAS, escala as nome_escala, turno_atual, turno_da_meta
@@ -219,6 +219,14 @@ def manhattan_hora(esc, data_turno):
     with sessao_local() as s:
         q = select(ManhattanHora).where(ManhattanHora.escala == nome_escala(esc), ManhattanHora.data_turno == data_turno)
         return [{'divisao': r.divisao, 'operador': r.operador, 'hora': r.hora, 'pecas': r.pecas} for r in s.scalars(q)]
+
+
+def tempo_operador(esc, data_turno):
+    """{operador: tempos (colunas de TempoOperador)} do turno (vazio nos turnos gravados antes de existir)."""
+    with sessao_local() as s:
+        q = select(TempoOperador).where(TempoOperador.escala == nome_escala(esc), TempoOperador.data_turno == data_turno)
+        return {r.operador: {c: getattr(r, c) for c in ('primeiro', 'ultimo', 'lido_em', 'seg_coletando', 'seg_refeicao')}
+                for r in s.scalars(q)}
 
 
 def producao_hora(esc, data_turno):

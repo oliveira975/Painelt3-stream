@@ -262,13 +262,17 @@ def ranking_turno(ini_h, fim_h, dia=None, ini_m=0, esc=None):
     """Ranking do turno T1/T2/T3/Marshall pela regra do Dashboard Produção: a janela fixa do turno, e as peças de cada
     operador hora a hora vêm da regra do Top 10 (operador_hora), não dos bipes de Pick.
     Os bipes de Pick seguem para a meia hora, o último bip e o andar. Com esc, só entra quem é do turno (filtro_turno)."""
+    from ..turno import janela_refeicao
     inicio, fim = janela_dados(ini_h, fim_h, dia, ini_m)
     conta = filtro_turno(esc, inicio)
     regs = picks_do_turno(inicio, fim)
     if conta:
         regs = [r for r in regs if conta(r.user, r.hora)]
     v = ranking_registros(regs, inicio, fim)
-    oh = operador_hora(inicio, min(fim, agora_local()), conta)
+    bipes, lido_em = {}, agora_local()
+    oh = operador_hora(inicio, min(fim, lido_em), conta, bipes)
+    janela = janela_refeicao(esc, inicio.strftime('%Y-%m-%d')) if esc else (inicio, inicio)   # sem turno não há refeição
+    v['tempos'] = {u: tempo_dos_bipes(hs, janela, lido_em) for u, hs in bipes.items()}
     horas = v['horas']
     for d in DIVISOES:
         x = v['divisoes'][d]
@@ -345,10 +349,34 @@ def producao_hora(inicio, fim, conta=None):
 TRANSACOES_TOP10 = [t for t in TRANSACOES_PRODUCAO if t != 'Adidas_Full_Case_B2B']
 
 
-def operador_hora(inicio, fim, conta=None):
+PARADO_MIN = 10   # intervalo maior que isso entre dois bipes não conta como tempo coletando
+
+
+PAUSA_MIN = 30    # pausa a partir disso, no horário da refeição, é a refeição
+
+
+def pausa_refeicao(de, ate, janela):
+    """Segundos da pausa (de, até) se ela é a refeição: pelo menos PAUSA_MIN minutos dentro da janela; senão 0."""
+    dentro = (min(ate, janela[1]) - max(de, janela[0])).total_seconds()
+    return int((ate - de).total_seconds()) if dentro >= PAUSA_MIN * 60 else 0
+
+
+def tempo_dos_bipes(horas, janela, lido_em):
+    """O tempo de uma pessoa pelos horários dos bipes dela (colunas de TempoOperador). Coletando é a soma dos intervalos
+    de até PARADO_MIN minutos."""
+    hs = sorted(horas)
+    pares = list(zip(hs, hs[1:]))
+    seg = [(b - a).total_seconds() for a, b in pares]
+    return {'primeiro': iso(hs[0]), 'ultimo': iso(hs[-1]), 'lido_em': iso(lido_em),
+            'seg_coletando': int(sum(x for x in seg if x <= PARADO_MIN * 60)),
+            'seg_refeicao': max((pausa_refeicao(a, b, janela) for a, b in pares), default=0)}
+
+
+def operador_hora(inicio, fim, conta=None, bipes=None):
     """{divisão: {operador: {hora: peças}}} entre início e fim (horário local), na regra da QUERY_TOP10 do
     Dashboard Produção (mesmas transações, divisão pelo tipo do item e do pedido, operador = USER_ID antes do @,
-    em minúsculas), mas agrupada por operador e hora em vez do total do turno. Full Case fica de fora."""
+    em minúsculas), mas agrupada por operador e hora em vez do total do turno. Full Case fica de fora.
+    bipes: dicionário que recebe {operador: [horários]}; nele todo bipe conta, também os sem divisão."""
     stmt = (select(Activity.UserId, Activity.TransactionId, Activity.ActivityDateTime, Activity.Quantity, Item.MerchandizingType,
                    Order.OrderType)
             .select_from(Activity)
@@ -363,9 +391,13 @@ def operador_hora(inicio, fim, conta=None):
             div = _divisao_producao(tr, merch, otype, False)
             u = chave_usuario(user)
             quando = _como_data(quando)
-            if div in ('FTW', 'APP/HDW', 'ECOM') and quando and u:
+            if quando and u:
                 local = quando - timedelta(hours=3)
                 if conta and not conta(user, local):
+                    continue
+                if bipes is not None:
+                    bipes.setdefault(u, []).append(local)
+                if div not in ('FTW', 'APP/HDW', 'ECOM'):
                     continue
                 out[div][u][f'{local.hour:02d}'] += float(q or 0)
     return {d: {u: dict(hs) for u, hs in us.items()} for d, us in out.items()}
