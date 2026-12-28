@@ -57,7 +57,7 @@ def conteudo(filtro, q):
                     st.caption(f'Picking concluído · faltam {b.get("a_caminho")} tote(s) chegar ao FLW')
                 elif s == 'pronta':
                     esp = C.idade_min(b.get('pronta_em'))
-                    st.caption(f'Todos no FLW desde {hm(b.get("pronta_em"))}' + (f' · esperando há {dur(int(esp))}' if esp is not None else ''))
+                    st.caption((f'Todos no FLW desde {hm(b.get("pronta_em"))}' if b.get('pronta_em') else 'Todos no FLW') + (f' · esperando há {dur(int(esp))}' if esp is not None else ''))
                 elif s == 'consolidacao':
                     st.caption(f'PACK desde {hm(b.get("consolidacao_em"))}')
                 flws = b.get('flws') or []
@@ -65,11 +65,11 @@ def conteudo(filtro, q):
                 with st.expander(f'Ver {tot} tote(s) e {b.get("tarefas", 0)} tarefa(s)'):
                     comum.tabela([{'Tote': t['tote'], 'Situação': EST_TOTE.get(t.get('estado'), t.get('estado')),
                                    'Tarefa': ', '.join(t.get('tarefas') or []), 'Carrinho': ', '.join(t.get('carrinhos') or []),
-                                   'Último pick': dm(t.get('ultimo_pick')), 'FLW': f'{hm(t["flw_em"])} {t.get("flw_local") or ""}' if t.get('flw_em') else '—',
+                                   'Último pick': dm(t.get('ultimo_pick')), 'FLW': f'{t["flw_local"]} {hm(t.get("flw_em")) if t.get("flw_em") else ""}'.strip() if t.get('flw_local') else '—',
                                    'PACK': f'{t["pack"]} {hm(t.get("pack_em"))}' if t.get('pack') else '—'} for t in b.get('lista_totes') or []])
                     comum.tabela([{'Tarefa': t['tarefa'], 'Status': t.get('status'), 'Pick cart': t.get('carrinho') or '—',
                                    'Picker': t.get('usuario') or '—', 'Andar': t.get('andar')} for t in b.get('lista_tarefas') or []])
-    st.caption('Pronta para consolidação = todas as tarefas do batch concluídas e todos os totes no FLW (OBPW com destino FLW*). '
+    st.caption('Pronta para consolidação = todas as tarefas do batch concluídas e todos os totes no FLW (Current Location da oLPN do tote em FLW*). '
                'Em consolidação = apareceu a tarefa PACK* do tote. Batches EXMONO/EXMULT ficam de fora.')
 
 

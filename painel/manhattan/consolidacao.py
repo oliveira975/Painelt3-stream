@@ -2,6 +2,9 @@
 """Consolidação por resource batch: tarefas, pick carts e totes de cada batch, onde cada tote está
 (picking -> FLW) e se o batch já foi para a consolidação (tarefa PACK*).
 
+O FLW do tote é o Current Location da oLPN dele (a linha da PICK tem o tote e a oLPN). O Activity Tracking e a OBPW*
+só dão o horário da chegada: o Current Location não tem horário.
+
 Situação do batch:
   picking      ainda tem tarefa do batch em aberto (Ready / Assigned / In Progress / Held)
   a_caminho    picking acabou, mas falta tote chegar ao FLW
@@ -14,7 +17,7 @@ from datetime import timedelta
 from sqlalchemy import or_, select
 
 from .. import config
-from ..models_manhattan import Task, TaskDetail
+from ..models_manhattan import Olpn, Task, TaskDetail
 from . import consultas as m
 from .cache import guardado
 from .consultas import STATUS_EM_ABERTO, _listar, _lotes, _utc, agora_local, f, floor_of, hora_local, iso, ler_iso, rnd, s, sv, usuario
@@ -68,6 +71,31 @@ def _packs(totes, locais, desde):
     return out
 
 
+def _flw_dos_totes(linhas, desde):
+    """{tote: FLW} pelo Current Location das oLPNs do tote. Fora do FLW (ou sem local), o tote não entra."""
+    olpns_do = defaultdict(set)
+    for d in linhas:
+        c = sv(d, 'PlannedContainerId').strip().upper()
+        if _eh_tote(c):
+            olpns_do[c].update({sv(d, 'OlpnId')} - {''})
+    info = {sv(o, 'OlpnId'): o for o in m.olpns(sorted({o for ids in olpns_do.values() for o in ids}))}
+    achadas = {t: [info[i] for i in ids if i in info] for t, ids in olpns_do.items()}
+    # Linha sem oLPN: procura a oLPN com o código do tote. O tote é reutilizado: vale só a mais nova, e recente
+    for lote in _lotes(sorted(t for t, ids in olpns_do.items() if not ids)):
+        for o in _listar(select(Olpn).where(
+                Olpn.OrgId == config.ORG, Olpn.CreatedTimestamp >= _utc(desde - timedelta(hours=48)),
+                or_(Olpn.CrossReferenceLpnId.in_(lote), Olpn.OlpnId.in_(lote))).order_by(Olpn.CreatedTimestamp)):
+            for c in (sv(o, 'CrossReferenceLpnId').strip().upper(), sv(o, 'OlpnId').strip().upper()):
+                if c in achadas and not olpns_do[c]:
+                    achadas[c] = [o]
+    out = {}
+    for t, lista in achadas.items():
+        locais = Counter(loc for loc in (sv(o, 'CurrentLocationId').strip().upper() for o in lista) if loc.startswith('FLW'))
+        if locais:
+            out[t] = min(locais, key=lambda loc: (-locais[loc], loc))   # mais de uma oLPN: o FLW com mais delas
+    return out
+
+
 def _calcular():
     agora = agora_local()
     desde = agora - timedelta(hours=JANELA_H)
@@ -80,8 +108,10 @@ def _calcular():
     totes = sorted({sv(d, 'PlannedContainerId').upper() for d in linhas if _eh_tote(sv(d, 'PlannedContainerId'))})
     regs, obpw = _registros_dos_totes(totes, desde - timedelta(hours=6), agora) if totes else ({}, {})
 
-    # Onde cada tote está: último pick dele e a chegada ao FLW depois disso
-    onde = {}
+    flw_atual = _flw_dos_totes(linhas, desde)
+
+    # Onde cada tote está: o FLW vem da oLPN; daqui sai o último pick e o horário da chegada ao FLW depois dele
+    onde, posicao = {}, {}
     for t in totes:
         rs = regs.get(t, [])
         picks = [h for h, r in rs if not eh_servico(r) and sv(r, 'TransactionTypeId') in ('Pick', 'MakePickCart')]
@@ -97,9 +127,11 @@ def _calcular():
                     flw = (h, sv(d, 'TargetLocationId'), sv(d, 'TaskId'))
                     break
         onde[t] = {'picks': len(picks), 'ultimo_pick': iso(ult) if ult else None,
-                   'flw_em': iso(flw[0]) if flw else None, 'flw_local': flw[1] if flw else None, 'obpw': flw[2] if flw else None}
+                   'flw_em': iso(flw[0]) if flw else None, 'flw_local': flw_atual.get(t), 'obpw': flw[2] if flw else None}
+        # Para achar a PACK pela posição: a oLPN pode já ter saído do FLW, aí vale a posição da chegada
+        posicao[t] = flw_atual.get(t) or (flw[1] if flw else None)
 
-    locais = sorted({o['flw_local'] for o in onde.values() if o['flw_local']})
+    locais = sorted({p for p in posicao.values() if p})
     pack_tote = defaultdict(list)
     for d in _packs(totes, locais, desde):
         alvo = {sv(d, 'SourceContainerId').upper(), sv(d, 'PlannedContainerId').upper()}
@@ -107,7 +139,7 @@ def _calcular():
         for t in totes:
             o = onde[t]
             # pela posição do FLW só depois que o tote chegou nela (a posição é reaproveitada por outros batches)
-            na_posicao = o['flw_local'] and o['flw_local'] == sv(d, 'SourceLocationId') and em and o['flw_em'] and em >= o['flw_em']
+            na_posicao = posicao[t] and posicao[t] == sv(d, 'SourceLocationId') and em and o['flw_em'] and em >= o['flw_em']
             if t in alvo or na_posicao:
                 pack_tote[t].append({'tarefa': sv(d, 'TaskId'), 'status': sv(d, 'Status'), 'em': em})
 
@@ -130,7 +162,7 @@ def _calcular():
             aberto = any(sv(tarefas.get(i), 'Status') in ABERTOS for i in tids if tarefas.get(i))
             o = onde.get(t, {})
             packs = pack_tote.get(t, [])
-            estado = 'consolidacao' if packs else ('picking' if aberto else ('flw' if o.get('flw_em') else 'a_caminho'))
+            estado = 'consolidacao' if packs else ('picking' if aberto else ('flw' if o.get('flw_local') else 'a_caminho'))
             cars = sorted({s(tarefas[i], 'PickCartNumber') for i in tids if i in tarefas and s(tarefas[i], 'PickCartNumber')})
             lista_totes.append({'tote': t, 'tarefas': sorted(tids), 'carrinhos': cars, 'estado': estado, **o,
                                 'pack': packs[0]['tarefa'] if packs else None, 'pack_em': min(p['em'] for p in packs) if packs else None})

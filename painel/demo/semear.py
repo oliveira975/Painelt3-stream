@@ -265,12 +265,15 @@ def _gerar(s):
             for _ in range(R.randint(2, 3)):
                 n_tote[0] += 1
                 tote = f'T{n_tote[0]:08d}'
-                linhas(tid, [andar], 'ECOMMERCE', status='7000' if aberta else '8000', container=tote, batch=batch, n=R.randint(2, 4))
+                linhas(tid, [andar], 'ECOMMERCE', status='7000' if aberta else '8000', container=tote, olpn=f'OL{tote}', batch=batch, n=R.randint(2, 4))
+                no_flw = not (aberta or (sit == 'a_caminho' and k == 0))
+                s.add(Olpn(PK=_pk(), OrgId=ORG, OlpnId=f'OL{tote}', CrossReferenceLpnId=tote, ContainerSizeId=R.choice(TAMANHOS), ContainerTypeId='CX',
+                           Status='7200', CurrentLocationId=flw if no_flw else None, OrderId=R.choice(pedidos_ecom), CreatedTimestamp=utc(base)))
                 fim = base + timedelta(minutes=R.randint(10, 50))
                 s.add(Activity(PK=_pk(), OrgId=ORG, ActivityDateTime=utc(fim), UserId=op + DOMINIO, TransactionId='Adidas_Pick_to_Cart',
                                TransactionTypeId='Pick', ContainerId=tote, SourceLocationId=endereco(andar), ItemId=item_da('ECOMMERCE'),
                                Quantity=R.randint(1, 4), TaskId=tid, OrderId=R.choice(pedidos_ecom)))
-                if aberta or (sit == 'a_caminho' and k == 0):
+                if not no_flw:
                     continue
                 chegou = fim + timedelta(minutes=R.randint(5, 25))
                 if chegou >= agora:

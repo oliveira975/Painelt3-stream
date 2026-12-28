@@ -59,7 +59,7 @@ def t_consolidacao(p):
             det = f'Picking concluído · faltam {b.get("a_caminho")} tote(s) chegar ao FLW'
         elif s == 'pronta':
             esp = C.idade_min(b.get('pronta_em'))
-            det = f'Todos no FLW desde {_hm(b.get("pronta_em"))}' + (f' · esperando há {_dur(int(esp))}' if esp is not None else '')
+            det = (f'Todos no FLW desde {_hm(b.get("pronta_em"))}' if b.get('pronta_em') else 'Todos no FLW') + (f' · esperando há {_dur(int(esp))}' if esp is not None else '')
         else:
             det = f'PACK desde {_hm(b.get("consolidacao_em"))}'
         flws = b.get('flws') or []
@@ -70,13 +70,13 @@ def t_consolidacao(p):
                     B.detalhes(f'{tot} tote(s) e {b.get("tarefas", 0)} tarefa(s)',
                                B.tabela([{'Tote': B.cel(t['tote'], mono=True), 'Situação': EST_TOTE.get(t.get('estado'), t.get('estado')),
                                           'Tarefa': ', '.join(t.get('tarefas') or []), 'Carrinho': ', '.join(t.get('carrinhos') or []),
-                                          'Último pick': _dm(t.get('ultimo_pick')), 'FLW': f'{_hm(t["flw_em"])} {t.get("flw_local") or ""}' if t.get('flw_em') else '—',
+                                          'Último pick': _dm(t.get('ultimo_pick')), 'FLW': f'{t["flw_local"]} {_hm(t.get("flw_em")) if t.get("flw_em") else ""}'.strip() if t.get('flw_local') else '—',
                                           'PACK': f'{t["pack"]} {_hm(t.get("pack_em"))}' if t.get('pack') else '—'} for t in b.get('lista_totes') or []], compacta=True),
                                B.tabela([{'Tarefa': B.cel(t['tarefa'], mono=True), 'Status': t.get('status'), 'Pick cart': t.get('carrinho') or '—',
                                           'Picker': t.get('usuario') or '—', 'Andar': t.get('andar')} for t in b.get('lista_tarefas') or []], compacta=True),
                                id='cons-' + b['batch'])]))
     blocos += [B.cards(cards, 340),
-               B.nota('Pronta para consolidação = todas as tarefas do batch concluídas e todos os totes no FLW (OBPW com destino FLW*). '
+               B.nota('Pronta para consolidação = todas as tarefas do batch concluídas e todos os totes no FLW (Current Location da oLPN do tote em FLW*). '
                       'Em consolidação = apareceu a tarefa PACK* do tote. Batches EXMONO/EXMULT ficam de fora.')]
     return {'filtros': filtros, 'blocos': blocos}
 
