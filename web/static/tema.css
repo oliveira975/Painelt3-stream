@@ -331,6 +331,11 @@ h3 {
   min-width: 0;
   flex: 1;
 }
+.barra-titulo h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .barra-sub {
   color: var(--mudo);
   font-size: 0.82rem;
@@ -1687,5 +1692,53 @@ details[open] summary {
 @media (max-width: 1024px) {
   .recolher-menu {
     display: none;
+  }
+}
+
+/* ------------------------------------------------------------ janela à parte (?janela=1): só o conteúdo da tela */
+.janela-acoes {
+  display: none;
+  gap: 6px;
+  margin-left: auto;
+}
+.janela-acoes [hidden] {
+  display: none;
+}
+[data-janela] .lateral,
+[data-janela] .veu,
+[data-janela] .barra-menu,
+[data-janela] .barra-acoes,
+[data-janela] .filtros {
+  display: none;
+}
+[data-janela] .janela-acoes {
+  display: flex;
+}
+[data-janela] .principal {
+  margin-left: 0;
+}
+[data-janela] .barra {
+  position: static;
+  height: auto;
+  padding: 8px 14px;
+}
+[data-janela] .conteudo {
+  max-width: none;
+  min-height: 0;
+  padding: 12px 14px;
+}
+/* a janela encolhe com zoom: a tela pequena não empilha as colunas (os @media olham a janela, não o zoom) */
+@media (min-width: 600px) {
+  [data-janela] .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-janela] .duas {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  [data-janela] .duas-iguais {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-janela] .colunas {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   }
 }

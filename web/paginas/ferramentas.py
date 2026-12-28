@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Ferramentas e Configurar: Container, Endereços, Caixas, Meta do turno, Conferir efetividade e Produtividade por transação."""
+"""Ferramentas e Configurar: Container, Endereços, Caixas, Meta do turno, Teste e Produtividade por transação."""
 from painel import calculos as C
 from painel import config, servico
 from painel import efetividade as EF
@@ -278,27 +278,30 @@ def a_meta_horas(p, form):
     return '% por hora salva.'
 
 
-# ------------------------------------------------------------------ Conferir efetividade
+# ------------------------------------------------------------------ Teste: o que ainda está sendo avaliado
+
+DIVS_TELA = [(d, C.NOME[d]) for d in ['APP/HDW', 'FTW', 'ECOM']]
 
 
-@tela('conferir-efetividade', 'Conferir efetividade', cada=0, coletor=False)
-def t_efetividade(p):
-    topo = [B.nota('Confere se o banco tem o que a visão de efetividade do colaborador precisa: ponto, tempo-padrão e bipagens. '
-                   'Só leitura; cada consulta tem limite de 1 minuto.')]
+def _conferir_banco(p):
+    """O banco tem o ponto e o tempo-padrão para trocar a estimativa da efetividade pelas horas reais?"""
+    topo = B.nota('Confere se o banco tem o ponto, o tempo-padrão e as bipagens, para trocar a estimativa pelas horas reais. '
+                  'Só leitura; cada consulta tem limite de 1 minuto.')
     if config.DEMO:
-        return {'topo': topo, 'blocos': [B.aviso('No modo demo não há as tabelas do Labor. Rode esta tela com o banco do Manhattan.')]}
+        return [B.detalhes('Conferir ponto e tempo-padrão no banco', topo,
+                           B.aviso('No modo demo não há as tabelas do Labor. Rode com o banco do Manhattan.'), id='conferir')]
     try:
         dias = max(1, min(7, int(p.get('dias') or 1)))
     except ValueError:
         dias = 1
     form = B.form([B.campo('number', 'dias', 'Últimos (dias)', dias, min=1, max=7, dica='Comece com 1 dia: a tabela de bipagens é grande.'),
                    B.campo('hidden', 'rodar', valor='1')], botoes=[('', 'Verificar', True)])
-    blocos = [B.secao('', form)]
     if not p.get('rodar'):
-        return {'topo': topo, 'blocos': blocos + [B.nota('Clique em **Verificar**. Nada é gravado no banco.')]}
+        return [B.detalhes('Conferir ponto e tempo-padrão no banco', topo, form, B.nota('Clique em **Verificar**. Nada é gravado no banco.'), id='conferir')]
     r = EF.rodar(dias)
     d = r['dados']
-    blocos += [B.nota(f"Verificado às {r['em']} · últimos {r['dias']} dia(s) · ORG {config.ORG} · horários em UTC, como no banco"),
+    blocos = [B.secao('Conferir ponto e tempo-padrão no banco', topo, form),
+              B.nota(f"Verificado às {r['em']} · últimos {r['dias']} dia(s) · ORG {config.ORG} · horários em UTC, como no banco"),
                B.secao('Resultado', B.tabela([{'': a, 'Parte da visão': b, 'Resultado': c} for a, b, c in EF.diagnostico_linhas(d)])),
                B.secao('Consultas', B.tabela(r['tempos'], csv='conferir_efetividade_consultas'))]
     for k, tit in [('ponto', 'Ponto (resumo)'), ('ponto_amostra', 'Ponto: últimos registros'), ('eventos', 'Eventos do Labor (resumo)'),
@@ -306,7 +309,35 @@ def t_efetividade(p):
         if d.get(k):
             blocos.append(B.secao(tit, B.tabela(d[k], csv='efetividade_' + k, compacta=True)))
     blocos.append(B.nota('Mande uma captura desta tela (ou os CSV) para definir a visão de efetividade com o que existe no banco.'))
-    return {'topo': topo, 'blocos': blocos}
+    return blocos
+
+
+@tela('teste', 'Teste', cada=60, coletor=False)
+def t_teste(p):
+    esc = p.esc
+    datas = servico.turnos_gravados(esc, 30)
+    atual = D.estado(esc).get('turno')
+    if atual and atual not in datas:
+        datas = [atual] + datas
+    conferir = _conferir_banco(p)
+    cada = 0 if p.get('rodar') else 60   # a verificação do banco não se repete sozinha
+    if not datas:
+        return {'cada': cada, 'blocos': [B.aviso('Nenhum turno gravado ainda.')] + conferir}
+    ops_data = [(d, f'{d[8:10]}/{d[5:7]}/{d[:4]}' + (' (atual)' if d == atual else '')) for d in datas]
+    data = B.escolha(p.q, 'data', ops_data, datas[0])
+    div = B.escolha(p.q, 'div', DIVS_TELA, 'APP/HDW')
+    so = B.escolha(p.q, 'top', MOSTRAR, 'Todos')
+    filtros = [B.f_select('data', ops_data, data, 'Turno'), B.f_seg('div', DIVS_TELA, div), B.f_seg('top', MOSTRAR, so)]
+    mh = servico.manhattan_hora(esc, data)
+    todos = PD.com_efetividade(PD.tabela_div(div, mh, ESCALAS[esc]['horas']), PD.efetividade(mh, servico.tempo_operador(esc, data), esc, data))
+    if todos is None:
+        return {'cada': cada, 'filtros': filtros, 'blocos': [B.aviso('Sem dados deste turno.')] + conferir}
+    df = todos if so == 'Todos' else todos.head(int(so))
+    blocos = [B.html(PH.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}', sub='Efetividade do operador')),
+              B.nota(PD.NOTA_EFET if 'Efetividade %' in df.columns else PD.SEM_EFET),
+              B.detalhes('Tabela com as cores (exportar CSV)',
+                         B.tabela(linhas_cores(div, df), csv=f'efetividade_{div.replace("/", "-")}_{data}', compacta=True), id='teste_tabela')]
+    return {'cada': cada, 'filtros': filtros, 'blocos': blocos + conferir}
 
 
 # ------------------------------------------------------------------ Produtividade por transação

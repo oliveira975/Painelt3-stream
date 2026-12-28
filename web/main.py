@@ -81,7 +81,7 @@ MENU = [
                        ('Persona', 'persona', 'pessoa'), ('B2B Assigned', 'b2bassigned', 'prancheta')]),
     ('Putwall', [('Resource batch', 'batch', 'cesto'), ('Batchs', 'batchs', 'pastas'), ('Consolidação', 'consolidacao', 'grade'),
                  ('WRPICK Ready', 'wrready', 'check'), ('Rastreio de tote', 'rastreio', 'radar')]),
-    ('Configurar', [('Meta do turno', 'meta', 'ajuste'), ('Conferir efetividade', 'conferir-efetividade', 'pulso'),
+    ('Configurar', [('Meta do turno', 'meta', 'ajuste'), ('Teste', 'teste', 'pulso'),
                     ('Produtividade por transação', 'produtividade-transacao', 'pessoas')]),
 ]
 PRONTAS = {'visao', 'batchs'} | set(P.TELAS)

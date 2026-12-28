@@ -19,6 +19,7 @@
         if (abertos.has(d.dataset.id)) d.open = true
       })
       el.classList.toggle('falhou', !r.ok)
+      document.dispatchEvent(new Event('miolo'))
     } catch (e) {
       el.classList.add('falhou')
     }
@@ -61,6 +62,7 @@
       new FormData(form).forEach((v, k) => {
         if (String(v).trim() && v !== 'Todos') p.set(k, String(v).trim())
       })
+      if (params().get('janela')) p.set('janela', '1')
       const url = location.pathname + (p.toString() ? '?' + p : '')
       if (recarregar) return location.assign(url)
       history.replaceState(null, '', url)
@@ -195,3 +197,97 @@ document.addEventListener('click', (e) => {
   else delete document.documentElement.dataset.menu
   localStorage.setItem('painel_menu', recolhido ? 'recolhido' : 'aberto')
 })
+
+// Janela à parte (botão "Abrir em janela"): a mesma tela com ?janela=1, sem menu nem filtros, com 1/4 da tela no canto
+// de cima à direita. O conteúdo se ajusta sozinho ao tamanho da janela; Ctrl + / Ctrl − / Ctrl 0 e Ctrl + roda mudam só
+// o zoom dela (o do navegador vale para o site inteiro). Zoom guardado por tela neste navegador.
+;(function () {
+  const abrir = document.querySelector('[data-abrir-janela]')
+  if (abrir)
+    abrir.addEventListener('click', () => {
+      const p = new URLSearchParams(location.search)
+      for (const k of ['msg', 'tom', 'rodar']) p.delete(k)
+      p.set('janela', '1')
+      const w = Math.round(screen.availWidth / 2)
+      const h = Math.round(screen.availHeight / 2)
+      const x = (screen.availLeft || 0) + screen.availWidth - w
+      // uma janela por tela e divisão: dá para deixar Apparel e Footwear abertos juntos
+      const nome = 'painel' + (location.pathname + '_' + (p.get('div') || '')).replace(/\W/g, '_')
+      const j = window.open(location.pathname + '?' + p, nome, `popup,width=${w},height=${h},left=${x},top=${screen.availTop || 0}`)
+      if (j) j.focus()
+    })
+
+  const raiz = document.documentElement
+  if (!raiz.dataset.janela) return
+  const el = document.querySelector('.principal')
+  const CHAVE = 'painel_janela_zoom_' + location.pathname
+  const MINIMO = 0.5 // menor que isso não dá para ler: aí a janela rola
+  let fator = Number(localStorage.getItem(CHAVE)) || 1
+
+  function ajustar() {
+    raiz.style.overflow = 'hidden' // mede sem a barra de rolagem
+    const cabe = (z) => {
+      el.style.zoom = z
+      return raiz.scrollHeight <= innerHeight + 1 && raiz.scrollWidth <= innerWidth + 1 &&
+        ![...el.querySelectorAll('.prodx')].some((c) => c.scrollWidth > c.clientWidth + 1)
+    }
+    let lo = MINIMO
+    let hi = 1.6
+    if (cabe(hi)) lo = hi
+    else
+      for (let i = 0; i < 9; i++) {
+        const m = (lo + hi) / 2
+        if (cabe(m)) lo = m
+        else hi = m
+      }
+    const coube = cabe(lo)
+    el.style.zoom = lo * fator
+    raiz.style.overflow = coube && fator <= 1.001 ? 'hidden' : 'auto'
+  }
+  const depois = () => requestAnimationFrame(ajustar)
+  function mudarZoom(novo) {
+    fator = Math.max(0.5, Math.min(2.5, Math.round(novo * 100) / 100))
+    localStorage.setItem(CHAVE, String(fator))
+    ajustar()
+  }
+  addEventListener('resize', depois)
+  addEventListener('load', depois)
+  document.addEventListener('miolo', depois)
+  document.addEventListener('toggle', depois, true) // abriu ou fechou um <details>
+  addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return
+    e.preventDefault()
+    mudarZoom(e.deltaY < 0 ? fator * 1.1 : fator / 1.1)
+  }, { passive: false })
+
+  // Setas: passam de divisão em divisão, nas telas que têm esse filtro
+  const divisoes = [...document.querySelectorAll('[data-filtros] input[name="div"]')]
+  function passo(n) {
+    if (!divisoes.length) return
+    const i = divisoes.findIndex((r) => r.checked)
+    const r = divisoes[(i + n + divisoes.length) % divisoes.length]
+    r.checked = true
+    r.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  for (const b of document.querySelectorAll('[data-passo]')) {
+    b.hidden = !divisoes.length
+    b.addEventListener('click', () => passo(Number(b.dataset.passo)))
+  }
+  document.querySelector('[data-tela-cheia]').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else raiz.requestFullscreen().catch(() => {})
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key === '+' || e.key === '=') mudarZoom(fator * 1.1)
+      else if (e.key === '-' || e.key === '_') mudarZoom(fator / 1.1)
+      else if (e.key === '0') mudarZoom(1)
+      else return
+      e.preventDefault()
+    } else if (!e.target.closest('input, select, textarea')) {
+      if (e.key === 'ArrowLeft') passo(-1)
+      if (e.key === 'ArrowRight') passo(1)
+    }
+  })
+  depois()
+})()

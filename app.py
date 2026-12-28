@@ -44,10 +44,10 @@ def iniciar():
 iniciar()
 
 from paginas import comum  # noqa: E402
-from paginas import (analise, andares, b2b_assigned, batches, byorder, caixas, conferir_efetividade, consolidacao,  # noqa: E402
+from paginas import (analise, andares, b2b_assigned, batches, byorder, caixas, consolidacao,  # noqa: E402
                      container, enderecos, liberadas, meta, multinivel, notificacoes, pick_cart, prioridades, produtividade,
                      produtividade_transacao, ranking, rastreio,
-                     resource_batch, visao_geral, wr_ready)
+                     resource_batch, teste, visao_geral, wr_ready)
 
 P = st.Page
 paginas = st.navigation({
@@ -84,7 +84,7 @@ paginas = st.navigation({
     ],
     'Configurar': [
         P(meta.pagina, title='Meta do turno', icon='⚙️', url_path='meta'),
-        P(conferir_efetividade.pagina, title='Conferir efetividade', icon='🩺', url_path='conferir-efetividade'),
+        P(teste.pagina, title='Teste', icon='🧪', url_path='teste'),
         P(produtividade_transacao.pagina, title='Produtividade por transação', icon='⏱️', url_path='produtividade-transacao'),
     ],
 })

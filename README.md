@@ -71,6 +71,8 @@ Além do Streamlit, o painel tem uma versão web leve, com o tema nas cores da D
 - **Logo:** coloque o arquivo da logo em `web/static/logo.svg` (ou `logo.png`) e ela aparece no topo.
 - **Menu lateral recolhível:** o botão « no topo do menu deixa só os ícones (» expande de novo); o navegador lembra a
   escolha. No celular o menu abre pelo ☰.
+- **Abrir em janela (web):** o botão no topo abre a tela numa janela à parte, sem menu nem filtros, que se ajusta ao tamanho dela.
+  Ctrl + / − / 0 mudam só o zoom dessa janela e as setas ← → trocam a divisão.
 - **Mesmos quadros nas duas versões:** o Pick cart, o Resource batch, o cartaz de Produtividade e a barra
   Disponível × falta são HTML gerado em `painel/` (`cartoes_html.py`, `produtividade_html.py`, `disponivel_html.py`).
 
@@ -107,14 +109,14 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | | Notificações | Situações que pedem ação agora (tarefas paradas, carrinhos antigos, sem tela…). |
 | Análise | Ranking Top 10 | Cartaz do Top 10 por divisão, pronto para imprimir. |
 | | Análise | Ritmo do turno contra a meta, hora a hora. |
-| | Produtividade | Cartaz hora a hora por divisão: peças no turno, pickers, média H/h, melhor hora, medalhas e o símbolo da faixa de cada hora. Por operador: horas trabalhadas (estimadas pelos bipes), ocupação, ritmo e efetividade contra a meta por hora. |
+| | Produtividade | Cartaz hora a hora por divisão: peças no turno, pickers, média H/h, melhor hora, medalhas e o símbolo da faixa de cada hora. |
 | | Pickers por andar | Quem está bipando em cada andar. |
 | | Prioridades | Lista de tarefas colada, conferida no banco a cada 3 min. Montada a WRPICK, segue a oLPN até a PICK: mostra a PICK, o pick cart number, o usuário e o status da PICK. |
 | Ferramentas | Container, Multinível, Endereços, Caixas | Buscas no banco, carrinhos multinível, ocorrências de endereço com foto, estoque de caixas. |
 | Monitoramento | Liberadas E-com, Pick cart, BY ORDER, Persona, B2B Assigned | Tarefas liberadas e carrinhos montados, com cada slot e seu planned container. |
 | Putwall | Resource batch, Batchs, Consolidação, WRPICK Ready, Rastreio de tote | Batches abertos, totes de cada batch, WRPICK paradas em Ready, onde está cada tote. |
 | Configurar | Meta do turno | Meta por divisão e quanto cada hora cobra da meta. |
-| Configurar | Conferir efetividade | Confere se o banco tem o ponto do Labor, o tempo-padrão e as bipagens, para a futura visão de efetividade do colaborador. Só leitura. |
+| Configurar | Teste | Em avaliação: a Produtividade com horas trabalhadas (estimadas pelos bipes), ocupação, ritmo e efetividade de cada operador. No fim, confere se o banco tem o ponto do Labor e o tempo-padrão. Só leitura. |
 | Configurar | Produtividade por transação | O cartaz da Produtividade para a transaction escolhida (lista com todas as do dia, de qualquer turno), no turno ou num horário escolhido (ex.: das 19h às 06h), lido do banco na hora. Só leitura. |
 
 ![Pick cart](docs/pick-cart.png)

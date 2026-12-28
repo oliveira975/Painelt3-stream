@@ -29,7 +29,7 @@ def cor(div, v, escuro=False):
     return ''
 
 
-from painel.produtividade import NOTA_EFET, com_efetividade, efetividade, ler_power_bi, tabela_div  # noqa: F401
+from painel.produtividade import ler_power_bi, tabela_div  # noqa: F401
 
 
 def pagina():
@@ -50,7 +50,6 @@ def pagina():
     so_top = {'Todos': 0, 'Top 10': 10, 'Top 20': 20}[so]
     horas = ESCALAS[esc]['horas']
     mh = servico.manhattan_hora(esc, data)
-    efet = efetividade(mh, servico.tempo_operador(esc, data), esc, data)
     prod = {}
     for r in servico.producao_hora(esc, data):
         prod.setdefault(r['divisao'], {})[r['hora']] = r['pecas']
@@ -58,14 +57,13 @@ def pagina():
     abas = st.tabs([C.NOME[d] for d in ['APP/HDW', 'FTW', 'ECOM']])
     for aba, div in zip(abas, ['APP/HDW', 'FTW', 'ECOM']):
         with aba:
-            todos = com_efetividade(tabela_div(div, mh, horas), efet)
+            todos = tabela_div(div, mh, horas)
             if todos is None:
                 st.caption('Sem dados deste turno.')
                 continue
             df = todos.head(so_top) if so_top else todos
             # cartaz como no site: resumo, legenda das faixas, ranking com medalhas e o Total em preto
             produtividade_html.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}')
-            st.caption(NOTA_EFET if 'Efetividade %' in df.columns else 'Este turno não tem a efetividade: ela é gravada pelo coletor a partir desta versão.')
             tot_div = sum((prod.get(div) or {}).values())
             if tot_div:
                 st.caption(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).')

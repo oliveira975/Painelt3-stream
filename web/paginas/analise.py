@@ -315,7 +315,7 @@ def t_produtividade(p):
     prod = {}
     for r in servico.producao_hora(esc, data):
         prod.setdefault(r['divisao'], {})[r['hora']] = r['pecas']
-    todos = PD.com_efetividade(PD.tabela_div(div, mh, horas), PD.efetividade(mh, servico.tempo_operador(esc, data), esc, data))
+    todos = PD.tabela_div(div, mh, horas)
     df = None if todos is None else (todos if so == 'Todos' else todos.head(int(so)))
     blocos = [B.nota('Peças por operador em cada hora (Activity Tracking gravado pelo coletor), no cartaz do site. Símbolos pelas faixas '
                      'do Power BI: ◆ abaixo · ▲ perto · ● verde na meta · ● preto acima.')]
@@ -325,7 +325,6 @@ def t_produtividade(p):
         tot_div = sum((prod.get(div) or {}).values())
         # cartaz como no site: resumo, legenda das faixas, ranking com medalhas e o Total em preto
         blocos.append(B.html(PH.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}')))
-        blocos.append(B.nota(PD.NOTA_EFET if 'Efetividade %' in df.columns else 'Este turno não tem a efetividade: ela é gravada pelo coletor a partir desta versão.'))
         if tot_div:
             blocos.append(B.nota(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).'))
         blocos.append(B.detalhes('Tabela com as cores (exportar CSV)',

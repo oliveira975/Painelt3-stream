@@ -82,6 +82,7 @@ REFEICAO_MIN = 60         # a refeição desconta até 1 h
 REFEICAO_APOS_MIN = 360   # sem pausa de refeição nos bipes: desconta 1 h de quem ficou mais de 6 h
 MINIMO_MIN = 30           # com menos tempo que isso a porcentagem não diz nada
 COLUNAS_EFET = ['Horas trab.', 'Ocupação %', 'Ritmo %', 'Efetividade %']
+SEM_EFET = 'Este turno não tem a efetividade: o coletor só começou a gravar os tempos depois dele.'
 NOTA_EFET = ('Efetividade = ocupação × ritmo = peças ÷ (horas trabalhadas × meta por hora). Horas trabalhadas: do primeiro bipe até agora (turno '
              'encerrado: até o último bipe), menos a refeição (estimativa, sem o ponto). Refeição: a pausa de 30 min ou mais perto das 11h (T1), '
              '19h (T2) ou 00h (T3 e Marshall), até 1 h; sem essa pausa, 1 h para quem passou de 6 h. Ocupação: tempo coletando ÷ horas trabalhadas; '

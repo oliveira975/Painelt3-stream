@@ -9,9 +9,10 @@
       var t = localStorage.getItem('painel_tema');
       if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t;
       if (localStorage.getItem('painel_menu') === 'recolhido') document.documentElement.dataset.menu = 'recolhido';
+      if (new URLSearchParams(location.search).get('janela') === '1') document.documentElement.dataset.janela = '1';
     })();
   </script>
-  <link rel="stylesheet" href="/static/tema.css?v=6">
+  <link rel="stylesheet" href="/static/tema.css?v=7">
   <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
 </head>
 <body>
@@ -69,7 +70,13 @@
         <button class="botao" type="button" data-ler-agora title="Lê o Manhattan agora, sem esperar a próxima leitura">
           {{ icone('atualizar', 16) }}<span class="botao-txt">Ler agora</span>
         </button>
+        <button class="botao-icone" type="button" data-abrir-janela title="Abrir em janela: só esta tela, com os filtros de agora, numa janela à parte" aria-label="Abrir em janela">{{ icone('externo', 18) }}</button>
         <button class="botao-icone" type="button" data-tema-botao title="Tema claro/escuro" aria-label="Tema claro/escuro">{{ icone('lua', 18) }}</button>
+      </div>
+      <div class="janela-acoes">
+        <button class="botao-icone" type="button" data-passo="-1" title="Anterior (seta ←)" aria-label="Anterior">‹</button>
+        <button class="botao-icone" type="button" data-passo="1" title="Próxima (seta →)" aria-label="Próxima">›</button>
+        <button class="botao-icone" type="button" data-tela-cheia title="Tela cheia (Esc sai)" aria-label="Tela cheia">⛶</button>
       </div>
     </header>
 
@@ -80,6 +87,6 @@
   <div class="veu" data-fecha-menu></div>
 
   <div class="toast" role="status" aria-live="polite" data-toast></div>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>
