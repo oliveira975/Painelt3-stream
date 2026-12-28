@@ -18,9 +18,8 @@ if /i "%1"=="demo" (
   )
 )
 if "%PAINEL_PORTA%"=="" set PAINEL_PORTA=3012
-echo Abrindo em http://localhost:%PAINEL_PORTA%  (Ctrl+C para parar)
 start "" /b cmd /c "timeout /t 3 /nobreak >nul & start "" http://localhost:%PAINEL_PORTA%"
-python -m uvicorn web.main:app --host 0.0.0.0 --port %PAINEL_PORTA% --log-level warning
+python -m web
 if errorlevel 1 (
   echo.
   echo O servidor parou com erro. Se a mensagem fala em porta ocupada, use outra:  set PAINEL_PORTA=3020

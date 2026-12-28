@@ -2,7 +2,7 @@
 """Painel T3 web: páginas montadas no servidor (FastAPI + Jinja2), sem build e sem Node. Usa o mesmo coletor, o
 mesmo banco local e as mesmas contas do Streamlit (os dois podem rodar juntos: só um coletor lê o banco).
 
-    python -m uvicorn web.main:app --host 0.0.0.0 --port 3012      (ou rodar_web.bat)
+    python -m web      (ou rodar_web.bat)
 
 Cada tela tem a página inteira (/visao) e o miolo (/parcial/visao): o navegador relê só o miolo a cada 30 s.
 """
