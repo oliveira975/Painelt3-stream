@@ -1,0 +1,2 @@
+# O ZIP do GitHub e qualquer clone saem com a quebra de linha do Windows nos .bat (com LF o cmd pode falhar)
+*.bat text eol=crlf
