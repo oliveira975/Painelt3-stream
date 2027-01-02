@@ -18,8 +18,10 @@ Painel:
   PAINEL_SEM_COLETOR=1 não roda o coletor (só mostra o que já está gravado)
 """
 import os
+import sys
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do projeto
+# pasta do projeto; no .exe (gerar_exe.bat), a pasta onde ele está: é lá que ficam o .env, os certificados e dados/
+RAIZ = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__)))
 PASTA_DADOS = os.environ.get('PAINEL_DADOS') or os.path.join(RAIZ, 'dados')
 os.makedirs(PASTA_DADOS, exist_ok=True)
 

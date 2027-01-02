@@ -28,6 +28,7 @@ O painel tem três versões, com as mesmas telas e as mesmas contas. Use a que p
 - [Só Produtividade (/prod)](#só-produtividade-prod)
 - [Adicionar uma produtividade pela transaction](#adicionar-uma-produtividade-pela-transaction)
 - [Versão Flask](#versão-flask)
+- [Gerar o .exe](#gerar-o-exe)
 - [Configuração (.env)](#configuração-env)
 - [Telas](#telas)
 - [Usando o painel](#usando-o-painel)
@@ -39,7 +40,7 @@ O painel tem três versões, com as mesmas telas e as mesmas contas. Use a que p
 
 ## Como rodar
 
-Precisa de **Python 3** (testado no 3.13).
+Precisa de **Python 3.12** ou mais novo (testado no 3.13).
 
 ```bat
 git clone https://github.com/oliveira975/Painelt3-stream.git
@@ -185,6 +186,29 @@ Para levar só o Flask a outra pasta ou computador, copie `painel/`, `web/`, `we
 parado. Em pastas separadas, cada um tem o seu coletor e os seus dados locais. Num servidor WSGI, use
 `web_flask.app:criar_app()` com **um processo só** e várias threads.
 
+## Gerar o .exe
+
+O `gerar_exe.bat` usa o PyInstaller para juntar a versão Flask num arquivo só, `dist\PainelT3.exe`. O computador que vai
+usar não precisa de Python. Rode de novo sempre que o código mudar.
+
+**O computador que gera** precisa de Windows, [Python 3.12 ou mais novo](https://www.python.org/downloads/) (64 bits, com *Add
+python.exe to PATH*) e internet para baixar os pacotes. Não precisa de acesso ao Manhattan. Leve o projeto com `git clone`, ou copie
+`painel/`, `web/`, `web_flask/`, `static/`, `painel_exe.py`, `gerar_exe.bat`, `requirements-flask.txt` e `.env.example`. Não copie
+`.venv-exe/`, `build/` nem `dist/`: são criados lá.
+
+```bat
+gerar_exe.bat               &rem só gera; não inicia o painel
+dist\PainelT3.exe demo     &rem testa com dados de exemplo, em http://localhost:3017
+```
+
+Para usar com o banco, ponha na mesma pasta do `PainelT3.exe` o `.env` e os certificados (`.pem`), se houver, e abra com dois
+cliques: o navegador abre sozinho em `http://localhost:3016`. A pasta `dados/` é criada ao lado do `.exe`; para manter o histórico
+e as metas, copie a `dados/` atual com o painel parado. Ponha numa pasta em que dê para gravar (não em *Arquivos de Programas*).
+
+- **O `.env` não vai dentro do `.exe`**, porque tem a senha do banco. Quem recebe a pasta com o `.env` recebe a senha.
+- Para mudar a porta, ponha `PAINEL_PORTA=3020` no `.env`. Para não abrir o navegador, `PAINEL_SEM_NAVEGADOR=1`.
+- O Windows ou o antivírus pode avisar na primeira vez, porque o `.exe` não é assinado.
+
 ## Configuração (.env)
 
 Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git.
@@ -318,6 +342,7 @@ app.py                  navegação e inicialização (coletor e histórico, uma
 rodar.bat / rodar_demo.bat  sobe o Streamlit (8501) / o modo demo (8502)
 rodar_web.bat               sobe a versão web (3012; demo em 3013)
 rodar_flask.bat             sobe a versão Flask (3016; com demo no fim: 3017)
+gerar_exe.bat               gera o dist/PainelT3.exe (painel_exe.py é a entrada dele)
 web/                    versão web: main.py (rotas), telas.py (Visão geral, Batchs), paginas/ (as outras telas),
                         blocos.py + templates/_blocos.html (peças das telas), svg.py (gráficos), static/ (tema, app.js)
                         ambiente.py (menu, turno e contexto das telas, comum ao FastAPI e ao Flask)

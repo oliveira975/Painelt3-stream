@@ -19,6 +19,9 @@ dados/
 
 # executáveis (o .exe do painel Go leva o .env embutido)
 *.exe
+build/
+dist/
+.venv-exe/
 
 # Python
 __pycache__/
