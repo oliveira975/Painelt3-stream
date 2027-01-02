@@ -2,6 +2,8 @@
 """Putwall: Consolidação, WRPICK Ready e Rastreio de tote (totes de batch e tote avulso)."""
 from painel import calculos as C
 from painel import servico
+from painel import teste_consolidacao as T
+from painel.manhattan.consolidacao import testar_batch
 from painel.manhattan.consultas import agora_local
 from painel.servicos import ciclos
 
@@ -78,6 +80,36 @@ def t_consolidacao(p):
     blocos += [B.cards(cards, 340),
                B.nota('Pronta para consolidação = todas as tarefas do batch concluídas e todos os totes no FLW (Current Location da oLPN do tote em FLW*). '
                       'Em consolidação = apareceu a tarefa PACK* do tote. Batches EXMONO/EXMULT ficam de fora.')]
+    return {'filtros': filtros, 'blocos': blocos}
+
+
+# ------------------------------------------------------------------ Teste de consolidação de batch
+
+
+@tela('teste-consolidacao', 'Teste de consolidação de batch', cada=60, coletor=False)
+def t_teste_consolidacao(p):
+    lista = T.batches(D.foto('consolidacao'))
+    outro = p.get('busca')[:60].strip().upper()
+    escolhido = B.escolha(p.q, 'batch', lista, lista[0] if lista else '')
+    batch = outro or escolhido
+    filtros = ([B.f_select('batch', lista, escolhido, 'Batch')] if lista else []) + [B.f_busca('busca', outro, 'Ou digite outro batch')]
+    blocos = [B.nota(T.NOTA)]
+    if not batch:
+        return {'filtros': filtros, 'blocos': blocos + [B.aviso('Digite um batch.')]}
+    try:
+        r = testar_batch(batch)
+    except Exception as e:  # noqa: BLE001
+        return {'filtros': filtros, 'blocos': blocos + [B.aviso(f'Erro ao consultar o banco: {e}', 'ruim')]}
+    if not r:
+        return {'filtros': filtros, 'blocos': blocos + [B.aviso(T.nao_achou(batch), 'aviso')]}
+    nome, tom = SIT[r['batch']['situacao']]
+    blocos.append(B.kpis([B.kpi('Situação do batch', nome, sub=batch, tom=tom), B.kpi('Totes', r['totes']), B.kpi('No FLW pela query', r['no_flw']),
+                          B.kpi('Local trocado', r['trocados'], dica='A query voltou um local diferente do da chegada'),
+                          B.kpi('Sem Current Location', r['sem_local'], tom='aviso' if r['sem_local'] else '')]))
+    if r['codigo_interno']:
+        blocos.append(B.aviso(T.COD_INTERNO, 'ruim'))
+    blocos.append(B.secao(f'Totes do batch `{batch}`', B.tabela(T.tabela(r, EST_TOTE), csv=f'teste_consolidacao_{batch}', mono=('Tote', 'oLPN'),
+                                                               tom_linha=lambda l: 'aviso' if l['Trocou'] else ''), hora=f'banco · {C.hhmm(r["lido_em"])}'))
     return {'filtros': filtros, 'blocos': blocos}
 
 

@@ -17,7 +17,7 @@ from datetime import timedelta
 from sqlalchemy import or_, select
 
 from .. import config
-from ..models_manhattan import Olpn, Task, TaskDetail
+from ..models_manhattan import Location, Olpn, Task, TaskDetail
 from . import consultas as m
 from .cache import guardado
 from .consultas import STATUS_EM_ABERTO, _listar, _lotes, _utc, agora_local, f, floor_of, hora_local, iso, ler_iso, rnd, s, sv, usuario
@@ -72,7 +72,7 @@ def _packs(totes, locais, desde):
 
 
 def _flw_dos_totes(linhas, desde):
-    """{tote: FLW} pelo Current Location das oLPNs do tote. Fora do FLW (ou sem local), o tote não entra."""
+    """({tote: FLW}, {tote: [oLPNs]}) pelo Current Location das oLPNs do tote. Fora do FLW (ou sem local), não tem FLW."""
     olpns_do = defaultdict(set)
     for d in linhas:
         c = sv(d, 'PlannedContainerId').strip().upper()
@@ -93,13 +93,11 @@ def _flw_dos_totes(linhas, desde):
         locais = Counter(loc for loc in (sv(o, 'CurrentLocationId').strip().upper() for o in lista) if loc.startswith('FLW'))
         if locais:
             out[t] = min(locais, key=lambda loc: (-locais[loc], loc))   # mais de uma oLPN: o FLW com mais delas
-    return out
+    return out, achadas
 
 
-def _calcular():
-    agora = agora_local()
-    desde = agora - timedelta(hours=JANELA_H)
-    linhas = _linhas_dos_batches(desde)
+def _montar(linhas, desde, agora):
+    """Os batches dessas linhas, com a situação, as tarefas e os totes de cada um."""
     tarefas = _tarefas({sv(d, 'TaskId') for d in linhas})
     por_batch = defaultdict(list)
     for d in linhas:
@@ -108,7 +106,7 @@ def _calcular():
     totes = sorted({sv(d, 'PlannedContainerId').upper() for d in linhas if _eh_tote(sv(d, 'PlannedContainerId'))})
     regs, obpw = _registros_dos_totes(totes, desde - timedelta(hours=6), agora) if totes else ({}, {})
 
-    flw_atual = _flw_dos_totes(linhas, desde)
+    flw_atual, olpns = _flw_dos_totes(linhas, desde)
 
     # Onde cada tote está: o FLW vem da oLPN; daqui sai o último pick e o horário da chegada ao FLW depois dele
     onde, posicao = {}, {}
@@ -127,7 +125,9 @@ def _calcular():
                     flw = (h, sv(d, 'TargetLocationId'), sv(d, 'TaskId'))
                     break
         onde[t] = {'picks': len(picks), 'ultimo_pick': iso(ult) if ult else None,
-                   'flw_em': iso(flw[0]) if flw else None, 'flw_local': flw_atual.get(t), 'obpw': flw[2] if flw else None}
+                   'flw_em': iso(flw[0]) if flw else None, 'flw_local': flw_atual.get(t), 'obpw': flw[2] if flw else None,
+                   'chegada_local': flw[1] if flw else None,
+                   'olpns': [{'olpn': sv(o, 'OlpnId'), 'status': sv(o, 'Status'), 'local': sv(o, 'CurrentLocationId').strip()} for o in olpns.get(t, [])]}
         # Para achar a PACK pela posição: a oLPN pode já ter saído do FLW, aí vale a posição da chegada
         posicao[t] = flw_atual.get(t) or (flw[1] if flw else None)
 
@@ -194,6 +194,13 @@ def _calcular():
             'pecas': rnd(sum(f(d, 'Quantity') for d in ls)),
             'lista_tarefas': lista_tarefas, 'lista_totes': lista_totes,
         })
+    return saida
+
+
+def _calcular():
+    agora = agora_local()
+    desde = agora - timedelta(hours=JANELA_H)
+    saida = _montar(_linhas_dos_batches(desde), desde, agora)
     # Ordem da tela: primeiro as prontas para consolidação, depois as em consolidação, depois o resto;
     # em cada grupo, o batch mais antigo em cima
     topo = {'pronta': 0, 'consolidacao': 1}
@@ -204,3 +211,39 @@ def _calcular():
 
 def consolidacao():
     return guardado('consolidacao', _calcular)
+
+
+# ------------------------------------------------------------------ Teste: um batch, com o Current Location que a query volta
+
+TESTE_H = 72   # linhas do batch criadas nas últimas 72 h
+
+
+def testar_batch(batch):
+    """O batch lido do banco agora, na mesma regra da tela Consolidação, com o Current Location cru de cada oLPN ao lado
+    do FLW da chegada (Activity Tracking / OBPW). None se o batch não tem linhas na janela. Só leitura."""
+    batch = str(batch or '').strip().upper()[:60]
+    return guardado(f'teste_consolidacao:{batch}', lambda: _testar(batch), 20) if batch else None
+
+
+def _testar(batch):
+    agora = agora_local()
+    desde = agora - timedelta(hours=TESTE_H)
+    linhas = _listar(select(TaskDetail).where(TaskDetail.OrgId == config.ORG, TaskDetail.ResourceBatchId == batch,
+                                              TaskDetail.CreatedTimestamp >= _utc(desde)))
+    if not linhas:
+        return None
+    b = _montar(linhas, desde, agora)[0]
+    ids = sorted({o['local'] for t in b['lista_totes'] for o in t['olpns'] if o['local']})
+    nomes = {}   # se o banco gravar o código interno do local, mostra também o endereço
+    for lote in _lotes(ids):
+        for x in _listar(select(Location).where(Location.LocationId.in_(lote))):
+            nomes[sv(x, 'LocationId')] = sv(x, 'DisplayLocation')
+    linhas_t = []
+    for t in b['lista_totes']:
+        for o in t['olpns'] or [{'olpn': '', 'status': '', 'local': ''}]:
+            antes, atual = (t['chegada_local'] or '').strip().upper(), o['local'].upper()
+            linhas_t.append({'tote': t['tote'], **o, 'endereco': nomes.get(o['local'], ''), 'antes': t['chegada_local'] or '',
+                             'no_flw': atual.startswith('FLW'), 'mudou': atual != antes, 'estado': t['estado']})
+    return {'batch': b, 'linhas': linhas_t, 'lido_em': iso(agora), 'totes': b['totes'], 'no_flw': sum(1 for t in b['lista_totes'] if t['flw_local']),
+            'sem_local': sum(1 for x in linhas_t if not x['local']), 'trocados': sum(1 for x in linhas_t if x['local'] and x['mudou']),
+            'codigo_interno': any(not x['no_flw'] and x['endereco'].upper().startswith('FLW') for x in linhas_t)}

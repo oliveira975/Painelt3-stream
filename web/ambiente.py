@@ -47,8 +47,7 @@ MENU = [
                        ('Persona', 'persona', 'pessoa'), ('B2B Assigned', 'b2bassigned', 'prancheta')]),
     ('Putwall', [('Resource batch', 'batch', 'cesto'), ('Batchs', 'batchs', 'pastas'), ('Consolidação', 'consolidacao', 'grade'),
                  ('WRPICK Ready', 'wrready', 'check'), ('Rastreio de tote', 'rastreio', 'radar')]),
-    ('Configurar', [('Meta do turno', 'meta', 'ajuste'), ('Teste', 'teste', 'pulso'),
-                    ('Produtividade por transação', 'produtividade-transacao', 'pessoas')]),
+    ('Configurar', [('Meta do turno', 'meta', 'ajuste'), ('Teste de consolidação de batch', 'teste-consolidacao', 'pulso')]),
 ]
 @dataclass(frozen=True)
 class Site:

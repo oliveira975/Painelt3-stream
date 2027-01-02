@@ -84,7 +84,7 @@ def _divs(merch):
 
 def operador_hora(pg, esc, data):
     """([{divisao, operador, hora, pecas}], horas) do turno, no formato de produtividade.tabela_div."""
-    inicio, fim, _ = PT.periodo(esc, data)
+    inicio, fim = PT.periodo(esc, data)
     linhas = guardado(f'prod_app:{esc}:{inicio}:{pg.chave}', lambda: _ler(pg, esc, inicio, fim), PT._ttl(fim))
     return linhas, R.horas_entre(inicio, fim)
 

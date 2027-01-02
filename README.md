@@ -104,7 +104,7 @@ O endereço do painel com **/prod** no fim abre a Produtividade separada, com o 
 
 | Página | Transaction | Conta |
 |---|---|---|
-| Apparel, Footwear, E-commerce | as do picking | peças, iguais às da Produtividade do painel |
+| Apparel, Footwear, E-commerce | as do picking | peças, iguais às da Produtividade do painel, e a Efetividade de cada operador (estimada pelos bipes) |
 | Ressuprimento operador | `Adidas_Replen_LPN` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
 | Ressuprimento Mezanino | `Adidas_Putaway_LPN` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
 | Auditoria | `Adidas_Pack_oLPN` | soma da Quantity, separada em Apparel e Footwear pelo tipo do item, com uma aba Total (os dois juntos) |
@@ -120,8 +120,16 @@ abas, e a tela mostra quantas peças foram. O `/prod` só muda o menu: não é u
 Cada página do `/prod` é **uma linha** na lista `PAGINAS`, em `painel/produtividade_app.py`. Ela aparece no Streamlit, na web e
 no Flask, com turno, Top 10/20, cartaz hora a hora e CSV.
 
-**1. Descubra o nome exato da transaction.** No painel, abra **Configurar › Produtividade por transação**: a lista *Transaction*
-mostra todas as que rodaram no dia. Copie igual, com maiúsculas e `_`.
+**1. Descubra o nome exato da transaction.** Esta consulta no banco do Manhattan lista as das últimas 24 h, com a quantidade
+de registros. Copie igual, com maiúsculas e `_`:
+
+```sql
+SELECT TRANSACTION_ID, COUNT(*) AS registros
+FROM default_task.tsk_activity_tracking
+WHERE ACTIVITY_DATE_TIME >= UTC_TIMESTAMP() - INTERVAL 1 DAY
+GROUP BY TRANSACTION_ID
+ORDER BY registros DESC;
+```
 
 **2. Acrescente a linha** no fim de `PAGINAS`, antes do `]`. A ordem da lista é a ordem do menu:
 
@@ -209,8 +217,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | Monitoramento | Liberadas E-com, Pick cart, BY ORDER, Persona, B2B Assigned | Tarefas liberadas e carrinhos montados, com cada slot e seu planned container. |
 | Putwall | Resource batch, Batchs, Consolidação, WRPICK Ready, Rastreio de tote | Batches abertos, totes de cada batch, WRPICK paradas em Ready, onde está cada tote. |
 | Configurar | Meta do turno | Meta por divisão e quanto cada hora cobra da meta. |
-| Configurar | Teste | Em avaliação: a Produtividade com horas trabalhadas (estimadas pelos bipes), ocupação, ritmo e efetividade de cada operador. No fim, confere se o banco tem o ponto do Labor e o tempo-padrão. Só leitura. |
-| Configurar | Produtividade por transação | O cartaz da Produtividade para a transaction escolhida (lista com todas as do dia, de qualquer turno), no turno ou num horário escolhido (ex.: das 19h às 06h), lido do banco na hora. Só leitura. |
+| Configurar | Teste de consolidação de batch | Um batch lido do banco na hora: o Current Location que a query volta para a oLPN de cada tote, ao lado do FLW da chegada, e a situação do batch pela regra da Consolidação. Só leitura. |
 
 ![Pick cart](docs/pick-cart.png)
 

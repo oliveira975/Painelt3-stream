@@ -301,7 +301,7 @@ def t_produtividade(p):
 
 
 def tela_produtividade(p, fixa=''):
-    """fixa: só esta divisão, sem o filtro e sem a colagem do Power BI (app só de Produtividade)."""
+    """fixa: só esta divisão, com a efetividade, sem o filtro e sem a colagem do Power BI (/prod)."""
     esc = p.esc
     datas = servico.turnos_gravados(esc, 30)
     atual = D.estado(esc).get('turno')
@@ -321,6 +321,8 @@ def tela_produtividade(p, fixa=''):
     for r in servico.producao_hora(esc, data):
         prod.setdefault(r['divisao'], {})[r['hora']] = r['pecas']
     todos = PD.tabela_div(div, mh, horas)
+    if fixa:
+        todos = PD.com_efetividade(todos, PD.efetividade(mh, servico.tempo_operador(esc, data), esc, data), PD.SO_EFET)
     df = None if todos is None else (todos if so == 'Todos' else todos.head(int(so)))
     blocos = [B.nota('Peças por operador em cada hora (Activity Tracking gravado pelo coletor), no cartaz do site. Símbolos pelas faixas '
                      'do Power BI: ◆ abaixo · ▲ perto · ● verde na meta · ● preto acima.')]
@@ -330,6 +332,8 @@ def tela_produtividade(p, fixa=''):
         tot_div = sum((prod.get(div) or {}).values())
         # cartaz como no site: resumo, legenda das faixas, ranking com medalhas e o Total em preto
         blocos.append(B.html(PH.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}')))
+        if fixa:
+            blocos.append(B.nota(PD.NOTA_EFET if PD.SO_EFET[0] in df.columns else PD.SEM_EFET))
         if tot_div:
             blocos.append(B.nota(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).'))
         blocos.append(B.detalhes('Tabela com as cores (exportar CSV)',

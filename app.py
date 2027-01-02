@@ -51,8 +51,8 @@ iniciar()
 from paginas import comum  # noqa: E402
 from paginas import (analise, andares, b2b_assigned, batches, byorder, caixas, consolidacao,  # noqa: E402
                      container, enderecos, liberadas, meta, multinivel, notificacoes, pick_cart, prioridades, produtividade,
-                     produtividade_app, produtividade_transacao, ranking, rastreio,
-                     resource_batch, teste, visao_geral, wr_ready)
+                     produtividade_app, ranking, rastreio,
+                     resource_batch, teste_consolidacao, visao_geral, wr_ready)
 
 P = st.Page
 paginas = st.navigation(produtividade_app.paginas(P(visao_geral.pagina, title='Visão geral', url_path='inicio', default=True, visibility='hidden')) if SO_PROD else {
@@ -89,8 +89,7 @@ paginas = st.navigation(produtividade_app.paginas(P(visao_geral.pagina, title='V
     ],
     'Configurar': [
         P(meta.pagina, title='Meta do turno', icon='⚙️', url_path='meta'),
-        P(teste.pagina, title='Teste', icon='🧪', url_path='teste'),
-        P(produtividade_transacao.pagina, title='Produtividade por transação', icon='⏱️', url_path='produtividade-transacao'),
+        P(teste_consolidacao.pagina, title='Teste de consolidação de batch', icon='🧪', url_path='teste-consolidacao'),
     ],
 })
 

@@ -29,13 +29,14 @@ def cor(div, v, escuro=False):
     return ''
 
 
-from painel.produtividade import ler_power_bi, tabela_div  # noqa: F401
+from painel.produtividade import (NOTA_EFET, SEM_EFET, SO_EFET, com_efetividade, efetividade, ler_power_bi,  # noqa: F401
+                                   tabela_div)
 
 
 @st.fragment(run_every=60)
 def pagina_divisao(div, nome):
-    """Uma divisão só, sem a colagem do Power BI (app só de Produtividade)."""
-    _cartazes([div], nome)
+    """Uma divisão só, com a efetividade e sem a colagem do Power BI (/prod)."""
+    _cartazes([div], nome, com_efet=True)
 
 
 def pagina():
@@ -44,7 +45,7 @@ def pagina():
         _power_bi(*turno)
 
 
-def _cartazes(divs, nome):
+def _cartazes(divs, nome, com_efet=False):
     """O cartaz de cada divisão. Devolve (turno, data), ou None sem turno gravado."""
     esc = comum.escala()
     st.title(nome)
@@ -63,6 +64,7 @@ def _cartazes(divs, nome):
     so_top = {'Todos': 0, 'Top 10': 10, 'Top 20': 20}[so]
     horas = ESCALAS[esc]['horas']
     mh = servico.manhattan_hora(esc, data)
+    efet = efetividade(mh, servico.tempo_operador(esc, data), esc, data) if com_efet else {}
     prod = {}
     for r in servico.producao_hora(esc, data):
         prod.setdefault(r['divisao'], {})[r['hora']] = r['pecas']
@@ -70,13 +72,15 @@ def _cartazes(divs, nome):
     abas = st.tabs([C.NOME[d] for d in divs]) if len(divs) > 1 else [st.container()]
     for aba, div in zip(abas, divs):
         with aba:
-            todos = tabela_div(div, mh, horas)
+            todos = com_efetividade(tabela_div(div, mh, horas), efet, SO_EFET)
             if todos is None:
                 st.caption('Sem dados deste turno.')
                 continue
             df = todos.head(so_top) if so_top else todos
             # cartaz como no site: resumo, legenda das faixas, ranking com medalhas e o Total em preto
             produtividade_html.cartaz(div, todos, df, f'{data[8:10]}/{data[5:7]}/{data[:4]}')
+            if com_efet:
+                st.caption(NOTA_EFET if SO_EFET[0] in df.columns else SEM_EFET)
             tot_div = sum((prod.get(div) or {}).values())
             if tot_div:
                 st.caption(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).')
