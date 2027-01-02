@@ -1,6 +1,6 @@
-# Painel T3 · Streamlit
+# Painel T3
 
-Painel de acompanhamento dos turnos do mezanino (T1, T2, T3 e Marshall), feito em [Streamlit](https://streamlit.io).
+Painel de acompanhamento dos turnos do mezanino (T1, T2, T3 e Marshall), em Python.
 Mostra a produção por hora e por divisão contra a meta, o que está disponível para montar, o Top 10, os pick carts,
 os resource batches, a consolidação no putwall, as prioridades e buscas no banco do Manhattan.
 
@@ -10,13 +10,23 @@ os resource batches, a consolidação no putwall, as prioridades e buscas no ban
 - **Um coletor só:** um coletor roda em segundo plano, lê o banco a cada minuto e grava tudo num SQLite local.
   As telas leem apenas esse SQLite, então abrir várias abas ou computadores não pesa no banco.
 - **Não perde o produzido:** uma consulta que volta vazia ou com erro não apaga nem diminui o que já foi gravado.
+- **Só Produtividade:** o endereço com `/prod` no fim abre a Produtividade com um menu só dela.
 - **Tema e telas:** claro e escuro, e funciona no computador, no tablet e no celular.
+
+O painel tem três versões, com as mesmas telas e as mesmas contas. Use a que preferir; podem rodar juntas na mesma pasta:
+
+| Versão | Como abrir | Endereço | Dados de exemplo |
+|---|---|---|---|
+| Streamlit | `rodar.bat` | `http://localhost:8501` | `rodar_demo.bat` (8502) |
+| Web (FastAPI) | `rodar_web.bat` | `http://localhost:3012` | `rodar_web_demo.bat` (3013) |
+| Flask | `rodar_flask.bat` | `http://localhost:3016` | `rodar_flask.bat demo` (3017) |
 
 ## Sumário
 
 - [Como rodar](#como-rodar)
 - [Versão web (FastAPI)](#versão-web-fastapi)
 - [Só Produtividade (/prod)](#só-produtividade-prod)
+- [Adicionar uma produtividade pela transaction](#adicionar-uma-produtividade-pela-transaction)
 - [Versão Flask](#versão-flask)
 - [Configuração (.env)](#configuração-env)
 - [Telas](#telas)
@@ -63,7 +73,7 @@ Para acessar de outros computadores ou celulares da rede, abra `http://<ip-do-co
 
 ## Versão web (FastAPI)
 
-Além do Streamlit, o painel tem uma versão web leve, com o tema nas cores da DHL. As páginas são montadas no servidor
+O painel tem uma versão web leve, com o tema nas cores da DHL. As páginas são montadas no servidor
 (FastAPI + Jinja2) e o navegador relê só o miolo de cada tela a cada 30 s. **Não precisa de Node nem de npm**, só Python.
 
 - **Leve com muita gente olhando:** o estado do turno e as fotos são lidos do banco local no máximo uma vez a cada 5 s
@@ -101,8 +111,56 @@ O endereço do painel com **/prod** no fim abre a Produtividade separada, com o 
 | Reversa guarda mezanino | `Adidas_Cart_Putaway_REV_Mezz` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
 | Reversa guarda HS | `Putaway_MIX` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
 
-As divisões do picking vêm do banco local; as outras páginas consultam o Manhattan na hora, só leitura. Para acrescentar uma
-página, inclua uma linha em `PAGINAS` (`painel/produtividade_app.py`). O `/prod` só muda o menu: não é uma trava de acesso.
+As divisões do picking vêm do banco local; as outras páginas consultam o Manhattan na hora, só leitura. Uma LPN repetida conta para
+quem bipou primeiro; registro sem `CONTAINER_ID` conta um a um. Na Auditoria, item misto ou sem tipo no cadastro fica fora das
+abas, e a tela mostra quantas peças foram. O `/prod` só muda o menu: não é uma trava de acesso.
+
+## Adicionar uma produtividade pela transaction
+
+Cada página do `/prod` é **uma linha** na lista `PAGINAS`, em `painel/produtividade_app.py`. Ela aparece no Streamlit, na web e
+no Flask, com turno, Top 10/20, cartaz hora a hora e CSV.
+
+**1. Descubra o nome exato da transaction.** No painel, abra **Configurar › Produtividade por transação**: a lista *Transaction*
+mostra todas as que rodaram no dia. Copie igual, com maiúsculas e `_`.
+
+**2. Acrescente a linha** no fim de `PAGINAS`, antes do `]`. A ordem da lista é a ordem do menu:
+
+```python
+PAGINAS = [
+    ...
+    Pagina('reversa-hs', 'Reversa guarda HS', 'Putaway_MIX', 'caixa', '📦'),
+    Pagina('recebimento', 'Recebimento', 'Adidas_Receive_LPN', 'prancheta', '📋'),   # nova (nome de exemplo)
+]
+```
+
+| Campo | O que é | No exemplo |
+|---|---|---|
+| chave | O endereço (`/prod/recebimento`). Minúsculas, sem acento nem espaço, e diferente das chaves das outras telas (`visao`, `meta`, `container`…). | `'recebimento'` |
+| nome | O texto do menu e do título. | `'Recebimento'` |
+| transacao | A `TRANSACTION_ID` do passo 1. | `'Adidas_Receive_LPN'` |
+| icone | Ícone do menu na web e no Flask: um nome de `web/icones.py` (`caixa`, `carrinho`, `camadas`, `check`, `prancheta`, `recibo`…). Nome que não existe vira a grade. | `'prancheta'` |
+| emoji | Ícone do menu no Streamlit: um emoji só. | `'📋'` |
+| pecas | Como contar (opcional, veja abaixo). | sem ele: conta LPNs |
+
+**3. Escolha como contar:**
+
+| Para contar | Escreva | Resultado |
+|---|---|---|
+| LPNs | nada (é o padrão) | Cada LPN (`CONTAINER_ID`) conta uma vez no turno. |
+| Peças | `pecas=True` no fim | Soma a Quantity, com as abas Total, Apparel e Footwear, como a Auditoria. |
+
+```python
+    Pagina('conferencia', 'Conferência', 'NOME_DA_TRANSACTION', 'check', '🔍', pecas=True),
+```
+
+**4. Reinicie o painel** (Ctrl+C na janela e abra o `.bat` de novo) e entre em `/prod`.
+
+**Se não aparecer nada:**
+- *Nenhum registro desta transaction neste turno*: confira o nome do passo 1 e troque o turno ou o dia.
+- Contagem menor que a esperada: a transaction pode gravar no `CONTAINER_ID` o carrinho, e não a LPN. Confira no Manhattan.
+- Para **tirar** uma página, apague a linha dela e reinicie. Nada é apagado do banco.
+
+Os símbolos de faixa (◆ ▲ ●) valem só para as divisões do picking, que têm meta por hora.
 
 ## Versão Flask
 
@@ -134,6 +192,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | `PAINEL_SEM_COLETOR` | `1` só mostra o que já está gravado, sem ler o banco. |
 | `PAINEL_DADOS` | Pasta dos dados locais (padrão `dados/`). |
 | `PAINEL_DB_LOCAL` | URL SQLAlchemy do banco local, se quiser trocar o SQLite. |
+| `PAINEL_PORTA` | Porta da versão web (3012) ou da Flask (3016). Defina antes de abrir o `.bat`: `set PAINEL_PORTA=3020`. |
 
 ## Telas
 
@@ -251,6 +310,7 @@ O que o coletor grava nunca é apagado nem diminuído por uma leitura ruim:
 app.py                  navegação e inicialização (coletor e histórico, uma vez por processo)
 rodar.bat / rodar_demo.bat  sobe o Streamlit (8501) / o modo demo (8502)
 rodar_web.bat               sobe a versão web (3012; demo em 3013)
+rodar_flask.bat             sobe a versão Flask (3016; com demo no fim: 3017)
 web/                    versão web: main.py (rotas), telas.py (Visão geral, Batchs), paginas/ (as outras telas),
                         blocos.py + templates/_blocos.html (peças das telas), svg.py (gráficos), static/ (tema, app.js)
                         ambiente.py (menu, turno e contexto das telas, comum ao FastAPI e ao Flask)
@@ -259,6 +319,7 @@ paginas/                uma página por tela
   comum.py              barra lateral, cache, tabelas e CSV
 painel/
   config.py             .env e parâmetros
+  rede.py               IP desta máquina, mostrado ao iniciar
   db.py                 conexões (MySQL só leitura e SQLite local)
   models_manhattan.py   tabelas do Manhattan (só leitura)
   models_local.py       tabelas do SQLite local
@@ -270,7 +331,7 @@ painel/
   prioridades.py        lista de prioridades e o rastreio WRPICK -> oLPN -> PICK -> pick cart
   cartoes_html.py       quadros do Pick cart e do Resource batch (totes e cross reference)
   produtividade_html.py cartaz da Produtividade
-  produtividade_app.py  páginas do /prod
+  produtividade_app.py  páginas do /prod (lista PAGINAS: uma linha por transaction)
   disponivel_html.py    barra Disponível × falta para a meta
   calculos.py           contas das telas (meta ajustada, disponível, sem tela, carrinhos…)
   servico.py            leitura e gravação das telas
