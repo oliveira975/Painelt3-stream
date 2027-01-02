@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Painel T3{% endblock %} · Painel T3</title>
+  <title>{% block titulo %}{{ TITULO }}{% endblock %} · {{ TITULO }}</title>
   <script>
     (function () {
       var t = localStorage.getItem('painel_tema');
@@ -15,15 +15,15 @@
   <link rel="stylesheet" href="/static/tema.css?v=7">
   <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
 </head>
-<body>
+<body data-cookie-turno="{{ COOKIE_TURNO }}">
   <aside class="lateral" aria-label="Menu">
-    <a class="marca" href="/visao">
+    <a class="marca" href="{{ inicio }}">
       {% if logo %}
         <img class="marca-logo" src="{{ logo }}" alt="Logo">
       {% else %}
         <span class="marca-selo">T3</span>
       {% endif %}
-      <span class="marca-txt"><b>Painel T3</b><small>Mezanino</small></span>
+      <span class="marca-txt"><b>{{ TITULO }}</b><small>Mezanino</small></span>
     </a>
     <button class="recolher-menu" type="button" data-recolher-menu aria-label="Recolher ou expandir o menu" title="Recolher / expandir o menu">
       {{ icone('recolher', 18) }}
@@ -36,7 +36,7 @@
           {% for nome, chave, ic in itens %}
             {% set pronta = chave in PRONTAS %}
             <a class="nav-item {{ 'ativo' if chave == ativa }} {{ '' if pronta else 'pendente' }}"
-               href="{{ '/' ~ chave if pronta else '/em-breve/' ~ chave }}" title="{{ nome }}" {% if chave == ativa %}aria-current="page"{% endif %}>
+               href="{{ raiz ~ '/' ~ chave if pronta else '/em-breve/' ~ chave }}" title="{{ nome }}" {% if chave == ativa %}aria-current="page"{% endif %}>
               {{ icone(ic) }}<span>{{ nome }}</span>
             </a>
           {% endfor %}
@@ -87,6 +87,6 @@
   <div class="veu" data-fecha-menu></div>
 
   <div class="toast" role="status" aria-live="polite" data-toast></div>
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>

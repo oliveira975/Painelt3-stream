@@ -282,6 +282,23 @@ def _gerar(s):
                 if sit == 'consolidacao':
                     aux('PACK', tote, min(agora - timedelta(minutes=1), chegou + timedelta(minutes=R.randint(5, 30))), flw)
 
+    # ---------- outras transações do app de Produtividade (ressuprimento, auditoria, reversa) ----------
+    for tr, tipo in (('Adidas_Replen_LPN', 'Replen'), ('Adidas_Putaway_LPN', 'Putaway'), ('Adidas_Pack_oLPN', 'Pack'),
+                     ('Adidas_Cart_Putaway_REV_Mezz', 'Putaway'), ('Putaway_MIX', 'Putaway')):
+        t = ini - timedelta(hours=16)
+        while t < agora:
+            turno_t = 'T1' if 6 <= t.hour < 15 else 'T2' if 15 <= t.hour < 22 else 'T3'
+            for n in range(1, 7):
+                quando = t + timedelta(seconds=R.randint(0, 599))
+                if quando >= agora or R.random() < 0.3:
+                    continue
+                pack = tr == 'Adidas_Pack_oLPN'
+                s.add(Activity(PK=_pk(), OrgId=ORG, ActivityDateTime=utc(quando), UserId=f'{tipo.lower()}{n}.{turno_t.lower()}{DOMINIO}',
+                               TransactionId=tr, TransactionTypeId=tipo, ContainerId=f'0000{R.randint(10**9, 10**9 + 900)}',
+                               ItemId=R.choice(itens)[0] if pack and R.random() > 0.02 else 'MIXED', Quantity=R.randint(1, 12),
+                               OrderId=R.choice(pedidos_b2b) if pack else None))
+            t += timedelta(minutes=10)
+
     # Estoque de alguns endereços
     for andar in ('M1', 'M2', 'M3', 'MT'):
         for i in range(30):

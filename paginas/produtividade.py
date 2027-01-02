@@ -32,9 +32,22 @@ def cor(div, v, escuro=False):
 from painel.produtividade import ler_power_bi, tabela_div  # noqa: F401
 
 
+@st.fragment(run_every=60)
+def pagina_divisao(div, nome):
+    """Uma divisão só, sem a colagem do Power BI (app só de Produtividade)."""
+    _cartazes([div], nome)
+
+
 def pagina():
+    turno = _cartazes(['APP/HDW', 'FTW', 'ECOM'], 'Produtividade')
+    if turno:
+        _power_bi(*turno)
+
+
+def _cartazes(divs, nome):
+    """O cartaz de cada divisão. Devolve (turno, data), ou None sem turno gravado."""
     esc = comum.escala()
-    st.title('Produtividade')
+    st.title(nome)
     st.caption('Peças por operador em cada hora (Activity Tracking gravado pelo coletor), no cartaz do site. Símbolos pelas faixas '
                'do Power BI: ◆ abaixo · ▲ perto · ● verde na meta · ● preto acima.')
     datas = servico.turnos_gravados(esc, 30)
@@ -43,7 +56,7 @@ def pagina():
         datas = [atual] + datas
     if not datas:
         st.info('Nenhum turno gravado ainda.')
-        return
+        return None
     c1, c2 = st.columns([1, 2])
     data = c1.selectbox('Turno', datas, format_func=lambda d: f'{d[8:10]}/{d[5:7]}/{d[:4]}' + (' (atual)' if d == atual else ''))
     so = c2.radio('Mostrar', ['Todos', 'Top 10', 'Top 20'], horizontal=True)
@@ -54,8 +67,8 @@ def pagina():
     for r in servico.producao_hora(esc, data):
         prod.setdefault(r['divisao'], {})[r['hora']] = r['pecas']
 
-    abas = st.tabs([C.NOME[d] for d in ['APP/HDW', 'FTW', 'ECOM']])
-    for aba, div in zip(abas, ['APP/HDW', 'FTW', 'ECOM']):
+    abas = st.tabs([C.NOME[d] for d in divs]) if len(divs) > 1 else [st.container()]
+    for aba, div in zip(abas, divs):
         with aba:
             todos = tabela_div(div, mh, horas)
             if todos is None:
@@ -68,7 +81,10 @@ def pagina():
             if tot_div:
                 st.caption(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).')
             comum.baixar_csv(df, f'produtividade_{div.replace("/", "-")}_{data}.csv')
+    return esc, data
 
+
+def _power_bi(esc, data):
     with st.expander('Colar a tabela do Power BI (acerta o Top 10 hora a hora)'):
         st.caption('No Power BI, Ctrl+C na matriz "Produtividade Picking" e cole aqui. Os 10 maiores viram o Top 10 hora a hora deste turno '
                    'e a tabela fica guardada no histórico.')

@@ -297,6 +297,11 @@ def linhas_cores(div, df):
 
 @tela('produtividade', 'Produtividade', cada=60)
 def t_produtividade(p):
+    return tela_produtividade(p)
+
+
+def tela_produtividade(p, fixa=''):
+    """fixa: só esta divisão, sem o filtro e sem a colagem do Power BI (app só de Produtividade)."""
     esc = p.esc
     datas = servico.turnos_gravados(esc, 30)
     atual = D.estado(esc).get('turno')
@@ -306,10 +311,10 @@ def t_produtividade(p):
         return {'blocos': [B.aviso('Nenhum turno gravado ainda.')]}
     ops_data = [(d, f'{d[8:10]}/{d[5:7]}/{d[:4]}' + (' (atual)' if d == atual else '')) for d in datas]
     data = B.escolha(p.q, 'data', ops_data, datas[0])
-    div = B.escolha(p.q, 'div', [(d, C.NOME[d]) for d in ['APP/HDW', 'FTW', 'ECOM']], 'APP/HDW')
+    ops_div = [(d, C.NOME[d]) for d in ['APP/HDW', 'FTW', 'ECOM']]
+    div = fixa or B.escolha(p.q, 'div', ops_div, 'APP/HDW')
     so = B.escolha(p.q, 'top', MOSTRAR, 'Todos')
-    filtros = [B.f_select('data', ops_data, data, 'Turno'), B.f_seg('div', [(d, C.NOME[d]) for d in ['APP/HDW', 'FTW', 'ECOM']], div),
-               B.f_seg('top', MOSTRAR, so)]
+    filtros = [B.f_select('data', ops_data, data, 'Turno')] + ([] if fixa else [B.f_seg('div', ops_div, div)]) + [B.f_seg('top', MOSTRAR, so)]
     horas = ESCALAS[esc]['horas']
     mh = servico.manhattan_hora(esc, data)
     prod = {}
@@ -329,6 +334,8 @@ def t_produtividade(p):
             blocos.append(B.nota(f'Peças da divisão no hora a hora do turno: {C.fmt(tot_div)} (a soma dos operadores acima pode diferir).'))
         blocos.append(B.detalhes('Tabela com as cores (exportar CSV)',
                                  B.tabela(linhas_cores(div, df), csv=f'produtividade_{div.replace("/", "-")}_{data}', compacta=True), id='prod_tabela'))
+    if fixa:
+        return {'filtros': filtros, 'blocos': blocos}
     form = B.form([B.campo('hidden', 'data', valor=data),
                    B.campo('select', 'div', 'Divisão', div, [(d, C.NOME[d]) for d in ['APP/HDW', 'FTW', 'ECOM']]),
                    B.campo('textarea', 'txt', 'Tabela', placeholder='Cole aqui a matriz copiada do Power BI', linhas=7)],

@@ -16,6 +16,8 @@ os resource batches, a consolidação no putwall, as prioridades e buscas no ban
 
 - [Como rodar](#como-rodar)
 - [Versão web (FastAPI)](#versão-web-fastapi)
+- [Só Produtividade (/prod)](#só-produtividade-prod)
+- [Versão Flask](#versão-flask)
 - [Configuração (.env)](#configuração-env)
 - [Telas](#telas)
 - [Usando o painel](#usando-o-painel)
@@ -84,6 +86,38 @@ rodar_web_demo.bat          &rem dados de exemplo, em http://localhost:3013
 
 Para outros computadores da rede: `http://<ip-do-computador>:3012`. Dá para rodar junto com o Streamlit: só um
 coletor lê o banco por pasta de dados (trava em `dados/coletor.lock`).
+
+## Só Produtividade (/prod)
+
+O endereço do painel com **/prod** no fim abre a Produtividade separada, com o menu lateral só dela. Vale nas três versões:
+`http://localhost:8501/prod` (Streamlit), `http://localhost:3012/prod` (web) e `http://localhost:3016/prod` (Flask).
+
+| Página | Transaction | Conta |
+|---|---|---|
+| Apparel, Footwear, E-commerce | as do picking | peças, iguais às da Produtividade do painel |
+| Ressuprimento operador | `Adidas_Replen_LPN` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
+| Ressuprimento Mezanino | `Adidas_Putaway_LPN` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
+| Auditoria | `Adidas_Pack_oLPN` | soma da Quantity, separada em Apparel e Footwear pelo tipo do item, com uma aba Total (os dois juntos) |
+| Reversa guarda mezanino | `Adidas_Cart_Putaway_REV_Mezz` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
+| Reversa guarda HS | `Putaway_MIX` | LPNs distintas (`CONTAINER_ID`), cada uma uma vez no turno |
+
+As divisões do picking vêm do banco local; as outras páginas consultam o Manhattan na hora, só leitura. Para acrescentar uma
+página, inclua uma linha em `PAGINAS` (`painel/produtividade_app.py`). O `/prod` só muda o menu: não é uma trava de acesso.
+
+## Versão Flask
+
+O painel inteiro em Flask, com as mesmas telas da versão web e **sem precisar do Streamlit nem do FastAPI**:
+
+```bat
+pip install -r requirements-flask.txt
+rodar_flask.bat             &rem abre em http://localhost:3016 (PAINEL_PORTA muda a porta)
+rodar_flask.bat demo        &rem dados de exemplo, em http://localhost:3017
+```
+
+Para levar só o Flask a outra pasta ou computador, copie `painel/`, `web/`, `web_flask/`, `static/`, `rodar_flask.bat`,
+`requirements-flask.txt`, o `.env` e os certificados. Para manter o histórico e as metas, copie também `dados/` com o painel
+parado. Em pastas separadas, cada um tem o seu coletor e os seus dados locais. Num servidor WSGI, use
+`web_flask.app:criar_app()` com **um processo só** e várias threads.
 
 ## Configuração (.env)
 
@@ -219,6 +253,8 @@ rodar.bat / rodar_demo.bat  sobe o Streamlit (8501) / o modo demo (8502)
 rodar_web.bat               sobe a versão web (3012; demo em 3013)
 web/                    versão web: main.py (rotas), telas.py (Visão geral, Batchs), paginas/ (as outras telas),
                         blocos.py + templates/_blocos.html (peças das telas), svg.py (gráficos), static/ (tema, app.js)
+                        ambiente.py (menu, turno e contexto das telas, comum ao FastAPI e ao Flask)
+web_flask/              o painel em Flask (rotas); usa as telas e os templates de web/
 paginas/                uma página por tela
   comum.py              barra lateral, cache, tabelas e CSV
 painel/
@@ -234,6 +270,7 @@ painel/
   prioridades.py        lista de prioridades e o rastreio WRPICK -> oLPN -> PICK -> pick cart
   cartoes_html.py       quadros do Pick cart e do Resource batch (totes e cross reference)
   produtividade_html.py cartaz da Produtividade
+  produtividade_app.py  páginas do /prod
   disponivel_html.py    barra Disponível × falta para a meta
   calculos.py           contas das telas (meta ajustada, disponível, sem tela, carrinhos…)
   servico.py            leitura e gravação das telas

@@ -2,6 +2,7 @@
 """Painel T3 em Streamlit.
 
     streamlit run app.py                 banco do Manhattan (precisa do .env; veja o README)
+    http://localhost:8501/prod           só as telas de Produtividade, com o menu delas
     set PAINEL_DEMO=1 && streamlit run app.py    dados de exemplo, sem banco
 
 O coletor roda dentro do processo do Streamlit (uma vez só, em segundo plano): a cada minuto lê o
@@ -14,12 +15,16 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-st.set_page_config(page_title='Painel T3', page_icon='📦', layout='wide')
-
 try:
     from painel import config  # noqa: E402
     from painel.db import local  # noqa: E402
     from painel.models_local import BaseLocal  # noqa: E402
+    from painel import produtividade_app as PA  # noqa: E402
+    # o endereço que abriu a sessão decide o menu: /prod (ou uma página dela) mostra só a Produtividade
+    if '_so_prod' not in st.session_state:
+        st.session_state['_so_prod'] = (st.context.url or '').rstrip('/').rsplit('/', 1)[-1] in PA.CHAVES
+    SO_PROD = st.session_state['_so_prod']
+    st.set_page_config(page_title='Produtividade' if SO_PROD else 'Painel T3', page_icon='👷' if SO_PROD else '📦', layout='wide')
 except RuntimeError as e:  # .env faltando ou incompleto
     st.error(f'Configuração do banco: {e}')
     st.info('Copie o arquivo .env.example para .env e preencha os dados do banco, ou rode em modo demo (PAINEL_DEMO=1).')
@@ -46,11 +51,11 @@ iniciar()
 from paginas import comum  # noqa: E402
 from paginas import (analise, andares, b2b_assigned, batches, byorder, caixas, consolidacao,  # noqa: E402
                      container, enderecos, liberadas, meta, multinivel, notificacoes, pick_cart, prioridades, produtividade,
-                     produtividade_transacao, ranking, rastreio,
+                     produtividade_app, produtividade_transacao, ranking, rastreio,
                      resource_batch, teste, visao_geral, wr_ready)
 
 P = st.Page
-paginas = st.navigation({
+paginas = st.navigation(produtividade_app.paginas(P(visao_geral.pagina, title='Visão geral', url_path='inicio', default=True, visibility='hidden')) if SO_PROD else {
     'Painel': [
         P(visao_geral.pagina, title='Visão geral', icon='🏠', url_path='inicio', default=True),
         P(notificacoes.pagina, title='Notificações', icon='🔔', url_path='notificacoes'),

@@ -121,7 +121,7 @@
   // ---------- turno escolhido (cookie, vale para todas as telas)
   for (const turno of document.querySelectorAll('[data-turno]'))
     turno.addEventListener('change', () => {
-      document.cookie = 'turno=' + encodeURIComponent(turno.value) + '; path=/; max-age=' + 3600 * 24 * 365 + '; samesite=lax'
+      document.cookie = document.body.dataset.cookieTurno + '=' + encodeURIComponent(turno.value) + '; path=/; max-age=' + 3600 * 24 * 365 + '; samesite=lax'
       location.reload()
     })
 

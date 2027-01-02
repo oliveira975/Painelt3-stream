@@ -78,7 +78,8 @@ def _efet(coluna, v):
     return f'<td class="v">{"<b>" + txt + "</b>" if coluna == "Efetividade %" else txt}</td>'
 
 
-def cartaz(div, df_todos, df_tela, data_txt, titulo='', sub='Produtividade hora a hora', periodo=''):
+def cartaz(div, df_todos, df_tela, data_txt, titulo='', sub='Produtividade hora a hora', periodo='', unidade='Peças',
+           pessoas='Pickers', cor=None):
     """df_todos: todos os operadores (para os totais); df_tela: as linhas mostradas (Todos / Top 10 / Top 20)."""
     cols = [c for c in df_todos.columns if c.endswith('h') and c[:-1].isdigit()]
     tot_hora = {c: float(df_todos[c].fillna(0).sum()) for c in cols}
@@ -106,15 +107,15 @@ def cartaz(div, df_todos, df_tela, data_txt, titulo='', sub='Produtividade hora 
                       f'<span class="nome" title="{escape(str(r["Operador"]))}">{escape(nome_bonito(r["Operador"]))}</span>'
                       + (f'<span class="media">{_n(med)}/h</span>' if med == med and med is not None else '')
                       + '</td>' + ''.join(celulas) + f'<td class="t">{_n(r["Total"])}</td>' + ''.join(_efet(c, r[c]) for c in efet) + '</tr>')
-    cor, cor2 = COR_DIV.get(div, ('#444', '#333'))
+    cor, cor2 = cor or COR_DIV.get(div, ('#444', '#333'))
     return (CSS + f'<div class="prodx"><section class="px-coluna" style="--c:{cor};--c2:{cor2}">'
             f'<div class="cab"><h2>{escape((titulo or C.NOME.get(div, div)).upper())}</h2><small>{escape(sub)}<br>{escape(f'{data_txt} · {periodo}' if periodo else f'Turno de {data_txt}')}</small></div>'
-            f'<div class="resumo"><div><span>Peças no {"período" if periodo else "turno"}</span><b class="num">{_n(total)}</b></div>'
-            f'<div><span>Pickers</span><b class="num">{_n(len(df_todos))}</b></div>'
+            f'<div class="resumo"><div><span>{escape(unidade)} no {"período" if periodo else "turno"}</span><b class="num">{_n(total)}</b></div>'
+            f'<div><span>{escape(pessoas)}</span><b class="num">{_n(len(df_todos))}</b></div>'
             f'<div><span>Média H/h</span><b class="num">{_n(media)}</b></div>'
             f'<div><span>Melhor hora</span><b class="num">{melhor or "—"}</b></div></div>'
             + (f'<div class="px-legenda">{legenda}</div>' if legenda else '')
-            + '<table><thead><tr><th class="u">Picker</th>' + ''.join(f'<th>{c}</th>' for c in cols) + '<th>Total</th>' + ''.join(f'<th>{c.replace(" %", "")}</th>' for c in efet) + '</tr></thead>'
+            + f'<table><thead><tr><th class="u">{"Picker" if pessoas == "Pickers" else "Operador"}</th>' + ''.join(f'<th>{c}</th>' for c in cols) + '<th>Total</th>' + ''.join(f'<th>{c.replace(" %", "")}</th>' for c in efet) + '</tr></thead>'
             f'<tbody>{"".join(linhas)}</tbody>'
             '<tfoot><tr><td>Total</td>' + ''.join(f'<td>{_n(tot_hora[c])}</td>' for c in cols) + f'<td class="t">{_n(total)}</td>' + '<td></td>' * len(efet) + '</tr></tfoot>'
             '</table></section></div>')

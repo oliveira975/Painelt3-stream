@@ -128,11 +128,11 @@ def t_enderecos(p):
 
 
 @acao('enderecos', 'ocorrencia')
-async def a_ocorrencia(p, form):
+def a_ocorrencia(p, form):
     foto = form.get('foto')
     dados, ext = None, 'png'
     if foto is not None and getattr(foto, 'filename', ''):
-        dados = await foto.read()
+        dados = (foto.file if hasattr(foto, 'file') else foto.stream).read()   # FastAPI ou Flask
         ext = foto.filename.rsplit('.', 1)[-1].lower().replace('jpeg', 'jpg')
         if len(dados) > 8 * 1024 * 1024:
             raise servico.ErroEntrada('A foto passa de 8 MB.')

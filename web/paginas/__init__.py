@@ -84,4 +84,4 @@ def idade_cel(iso, utc=True):
     return B.cel(t['texto'], tom_idade(t)) if t else '—'
 
 
-from . import analise, ferramentas, monitor, putwall  # noqa: E402,F401  (registram as telas)
+from . import analise, ferramentas, monitor, produtividade_app, putwall  # noqa: E402,F401  (registram as telas)

@@ -100,11 +100,18 @@ def operador_hora(esc, data, transacao, das='', ate=''):
     return guardado(f'prod_transacao:{quem}:{inicio}:{fim}:{transacao}', lambda: _ler(quem, inicio, fim, transacao), _ttl(fim))
 
 
-def _ler(esc, inicio, fim, transacao):
+def _separa(esc):
+    return esc in ('T2', 'T3', 'MARSHALL')
+
+
+def desde(esc, inicio):
+    """De quando ler: para saber de qual turno é cada pessoa, precisa da primeira coleta dela desde as 15h."""
     base = datetime.combine(inicio.date(), datetime.min.time())
-    separa = esc in ('T2', 'T3', 'MARSHALL')
-    # Para saber de qual turno é cada pessoa, precisa da primeira coleta dela desde as 15h
-    de = min(inicio, base + timedelta(minutes=CLASSE_DESDE)) if separa else inicio
+    return min(inicio, base + timedelta(minutes=CLASSE_DESDE)) if _separa(esc) else inicio
+
+
+def _ler(esc, inicio, fim, transacao):
+    de = desde(esc, inicio)
     stmt = (select(Activity.UserId, Activity.ActivityDateTime, Activity.Quantity, Item.MerchandizingType, Order.OrderType)
             .prefix_with(LIMITE).select_from(Activity)
             .outerjoin(Item, and_(Item.ItemId == Activity.ItemId, Item.ProfileId == R.PERFIL_ITEM))
@@ -115,18 +122,29 @@ def _ler(esc, inicio, fim, transacao):
         for user, quando, q, merch, otype in s.execute(stmt):
             u, quando = chave_usuario(user), R._como_data(quando)
             if u and quando:
-                linhas.append((u, quando - timedelta(hours=3), float(q or 0), R._divisao_producao('', merch, otype, False)))
+                div = R._divisao_producao('', merch, otype, False)
+                linhas.append((u, quando - timedelta(hours=3), float(q or 0), (TODAS, div) if div else (TODAS,)))
+    return somar(do_turno(linhas, esc, inicio))
+
+
+def do_turno(linhas, esc, inicio):
+    """Só as linhas que contam para o turno. linhas: [(operador, hora local, ...)], lidas a partir de desde()."""
+    base = datetime.combine(inicio.date(), datetime.min.time())
+    separa = _separa(esc)
     minuto = lambda h: int((h - base).total_seconds() // 60)  # noqa: E731
     classes = {}
     if separa:
-        for u, h, _, _ in sorted(linhas, key=lambda x: x[1]):
+        for u, h, *_ in sorted(linhas, key=lambda x: x[1]):
             classes.setdefault(u, classe_do_minuto(minuto(h)))
         classes.update(R.classes_operadores(inicio.date()))   # quem também separou: vale a regra da Produtividade
+    return [x for x in linhas if x[1] >= inicio and (not separa or conta_no_turno(esc, classes[x[0]], minuto(x[1])))]
+
+
+def somar(linhas):
+    """Soma por divisão, operador e hora. linhas: [(operador, hora local, quantidade, divisões)]."""
     soma = {}
-    for u, h, q, div in linhas:
-        if h < inicio or (separa and not conta_no_turno(esc, classes[u], minuto(h))):
-            continue
-        for d in (TODAS, div) if div else (TODAS,):
+    for u, h, q, divs in linhas:
+        for d in divs:
             k = (d, u, f'{h.hour:02d}')
             soma[k] = soma.get(k, 0) + q
     return [{'divisao': d, 'operador': u, 'hora': h, 'pecas': q} for (d, u, h), q in soma.items()]
